@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "ma",
+    "name": "Ma",
     "slug": "ma",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.sumeyraaltuntas.ma"
     },
     "android": {
       "adaptiveIcon": {
@@ -20,6 +21,13 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-sqlite",
+      "expo-router",
+      "expo-status-bar",
+      "expo-font"
+    ],
+    "scheme": "ma"
   }
 }
