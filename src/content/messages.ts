@@ -43,7 +43,7 @@ export const everyoneFirst = {
     'Put on a song you love and do nothing else for its length.',
     'Text one person who makes you feel like yourself.',
     'Close your eyes and take ten slow breaths.',
-    'Make your favourite warm drink and hold it with both hands.',
+    'Make your favorite warm drink and hold it with both hands.',
     'Stretch your shoulders, neck and hands for two minutes.',
     'Write one sentence about how you are actually feeling.',
     'Say no, or not yet, to one thing today.',

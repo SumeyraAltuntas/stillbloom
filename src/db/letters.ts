@@ -37,6 +37,7 @@ export function kindLabel(k: LetterKind) {
 
 /** SQLite datetime('now') is UTC without a zone marker; make it a real Date. */
 export function sqlDate(s: string) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return new Date(`${s}T12:00:00`); // a local day key
   return new Date(s.includes('T') ? s : `${s.replace(' ', 'T')}Z`);
 }
 

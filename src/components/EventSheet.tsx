@@ -52,7 +52,7 @@ export function EventSheet({
         setBusy(false);
       }}
     >
-      <Field label="Title" value={cur.title} onChangeText={(t) => set({ title: t })} placeholder="e.g. Massage, Mum’s check-up, Quiet afternoon" maxLength={100} />
+      <Field label="Title" value={cur.title} onChangeText={(t) => set({ title: t })} placeholder="e.g. Massage, Mom’s check-up, Quiet afternoon" maxLength={100} />
       <Chips label="Type" options={eventKinds.filter((k) => kinds.includes(k.key))} value={cur.kind} onChange={(k) => set({ kind: k })} />
       <DateTimeField
         label="Starts"
