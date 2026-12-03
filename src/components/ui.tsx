@@ -92,6 +92,19 @@ export function Button({ title, kind = 'primary', style, small, ...rest }: Butto
   );
 }
 
+/** Back link + title for screens opened on top of the tabs. */
+export function BackHeader({ title, eyebrow, onBack }: { title: string; eyebrow?: string; onBack: () => void }) {
+  return (
+    <View style={{ gap: 6, marginTop: space.xs }}>
+      <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
+        <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>‹  Back</Txt>
+      </Pressable>
+      {eyebrow && <Txt variant="label">{eyebrow}</Txt>}
+      <Txt variant="display" accessibilityRole="header">{title}</Txt>
+    </View>
+  );
+}
+
 export function Divider() {
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginVertical: space.md }} />;
 }

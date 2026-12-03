@@ -146,7 +146,17 @@ export default function Home() {
 
         {/* Today + next */}
         <View>
-          <SectionLabel>Today & ahead</SectionLabel>
+          <SectionLabel
+            action={
+              <Link href="/calendar" asChild>
+                <Pressable accessibilityRole="link" hitSlop={8}>
+                  <Txt variant="caption" style={styles.link}>Calendar →</Txt>
+                </Pressable>
+              </Link>
+            }
+          >
+            Today & ahead
+          </SectionLabel>
           <Paper tone="paper">
             <View style={{ gap: space.md }}>
               {data.todayEvents.length === 0 ? (
