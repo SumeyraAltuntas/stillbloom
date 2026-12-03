@@ -113,6 +113,16 @@ export default function Home() {
               {moodReplies[data.mood]}
             </Txt>
           )}
+          {data.comfortLetter && (
+            <Link href={{ pathname: '/letter/[id]', params: { id: String(data.comfortLetter.id) } }} asChild>
+              <Pressable accessibilityRole="link" style={styles.comfort}>
+                <Txt variant="caption" style={{ color: colors.charcoal }}>
+                  You wrote a letter for when you feel {data.comfortLetter.topic}.
+                </Txt>
+                <Txt variant="caption" style={styles.link}>Open it →</Txt>
+              </Pressable>
+            </Link>
+          )}
         </Paper>
 
         {/* Plant + rituals */}
@@ -300,4 +310,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   footer: { alignItems: 'center', gap: space.md, paddingVertical: space.xl },
+  comfort: { marginTop: space.md, backgroundColor: '#FAF3DE', borderRadius: radius.md, padding: space.md, gap: 4 },
 });

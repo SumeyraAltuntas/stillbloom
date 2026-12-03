@@ -28,6 +28,7 @@ export type HomeData = {
   nextEvent: EventRow | null;
   joy: JoyRow | null;
   week: DaySummary[];
+  comfortLetter: { id: number; topic: string } | null;
 };
 
 export async function getSetting(db: SQLiteDatabase, key: string) {
@@ -79,7 +80,22 @@ export async function loadHome(db: SQLiteDatabase, joyAvoid?: number): Promise<H
 
   const week = await loadWeek(db, rituals.length);
 
-  return { name, mood: moodRow?.mood ?? null, rituals, todayEvents, nextEvent, joy, week };
+  // When today feels heavy, surface a letter you wrote for exactly this moment.
+  const topic = moodRow?.mood === 5 ? 'overwhelmed' : moodRow?.mood === 4 ? 'exhausted' : null;
+  const letter = topic
+    ? await db.getFirstAsync<{ id: number }>("SELECT id FROM letters WHERE kind = 'open_when' AND open_when = ? ORDER BY RANDOM() LIMIT 1", topic)
+    : null;
+
+  return {
+    name,
+    mood: moodRow?.mood ?? null,
+    rituals,
+    todayEvents,
+    nextEvent,
+    joy,
+    week,
+    comfortLetter: letter && topic ? { id: letter.id, topic } : null,
+  };
 }
 
 export async function loadWeek(db: SQLiteDatabase, total: number): Promise<DaySummary[]> {
