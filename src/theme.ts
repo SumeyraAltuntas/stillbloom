@@ -16,6 +16,7 @@ export const colors = {
   butter: '#EBD38E',
   blush: '#EBC9C2',
   lavender: '#C9C3DA',
+  sky: '#A9C2CC',
   ink: '#4A4F5C', // handwritten notes
 } as const;
 

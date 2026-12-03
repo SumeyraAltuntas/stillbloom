@@ -68,6 +68,23 @@ export function CheckIcon({ color = colors.ivory, size = 14 }: P) {
   );
 }
 
+export function GlassIcon({ filled, size = 28 }: { filled: boolean; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      {filled && <Path d="M6.6 9h10.8l-1 10.2a1 1 0 0 1-1 .8H8.6a1 1 0 0 1-1-.8L6.6 9Z" fill={colors.sky} />}
+      <Path d="M5.5 4h13l-1.6 15.2a1 1 0 0 1-1 .8H8.1a1 1 0 0 1-1-.8L5.5 4Z" stroke={filled ? '#5E7F8C' : colors.taupe} strokeWidth={1.3} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function ChevronIcon({ dir, color = colors.forest, size = 18 }: { dir: 'up' | 'down'; color?: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path d={dir === 'up' ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 /** A restrained botanical sprig for editorial decoration. */
 export function Sprig({ color = colors.sage, size = 64 }: P) {
   return (

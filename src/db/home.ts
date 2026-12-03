@@ -77,6 +77,12 @@ export async function loadHome(db: SQLiteDatabase, joyAvoid?: number): Promise<H
     joyAvoid ?? -1,
   );
 
+  const week = await loadWeek(db, rituals.length);
+
+  return { name, mood: moodRow?.mood ?? null, rituals, todayEvents, nextEvent, joy, week };
+}
+
+export async function loadWeek(db: SQLiteDatabase, total: number): Promise<DaySummary[]> {
   const days = lastNDays(7);
   const keys = days.map((d) => dayKey(d));
   const placeholders = keys.map(() => '?').join(',');
@@ -88,16 +94,13 @@ export async function loadHome(db: SQLiteDatabase, joyAvoid?: number): Promise<H
     `SELECT day, mood FROM moods WHERE day IN (${placeholders})`,
     ...keys,
   );
-  const total = rituals.length;
-  const week = days.map((date, i) => ({
+  return days.map((date, i) => ({
     day: keys[i],
     date,
     done: logCounts.find((r) => r.day === keys[i])?.n ?? 0,
     total,
     mood: moodRows.find((r) => r.day === keys[i])?.mood ?? null,
   }));
-
-  return { name, mood: moodRow?.mood ?? null, rituals, todayEvents, nextEvent, joy, week };
 }
 
 export async function setMood(db: SQLiteDatabase, mood: number) {

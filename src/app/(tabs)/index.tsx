@@ -10,9 +10,10 @@ import { EveryoneFirstSheet } from '@/components/EveryoneFirstSheet';
 import { KindNote, pickKindWord } from '@/components/KindNote';
 import { Paper } from '@/components/scrapbook';
 import { useLoad } from '@/lib/useLoad';
-import { currentPeriod, dayKey, dayOfYear, eventWhen, greeting, longDate, shortWeekday } from '@/lib/dates';
-import { dailyMessages, gentleReminder, moodReplies, moods } from '@/content/messages';
-import { loadHome, logEveryoneFirst, planJoy, setMood, toggleRitual, type DaySummary, type RitualToday } from '@/db/home';
+import { currentPeriod, dayOfYear, eventWhen, greeting, longDate } from '@/lib/dates';
+import { dailyMessages, gentleReminder, moodReplies } from '@/content/messages';
+import { RitualRow, WeekStrip } from '@/components/rituals';
+import { loadHome, logEveryoneFirst, planJoy, setMood, toggleRitual, type RitualToday } from '@/db/home';
 import { colors, fonts, radius, space } from '@/theme';
 
 const kindLabel: Record<string, string> = {
@@ -244,22 +245,6 @@ export default function Home() {
   );
 }
 
-function RitualRow({ r, onPress }: { r: RitualToday; onPress: () => void }) {
-  const done = !!r.done;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: done }}
-      accessibilityLabel={r.title}
-      style={({ pressed }) => [styles.ritual, pressed && { opacity: 0.6 }]}
-    >
-      <View style={[styles.radio, done && styles.radioOn]}>{done && <View style={styles.radioDot} />}</View>
-      <Txt variant="body" style={[{ flex: 1 }, done && { color: colors.muted }]}>{r.title}</Txt>
-    </Pressable>
-  );
-}
-
 function EventLine({ title, kind, when }: { title: string; kind: string; when: string }) {
   return (
     <View
@@ -272,40 +257,6 @@ function EventLine({ title, kind, when }: { title: string; kind: string; when: s
         <Txt variant="body" style={{ fontFamily: fonts.sansMedium }}>{title}</Txt>
         <Txt variant="caption">{when} · {kindLabel[kind] ?? kind}</Txt>
       </View>
-    </View>
-  );
-}
-
-function WeekStrip({ week }: { week: DaySummary[] }) {
-  const today = dayKey();
-  return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      {week.map((d) => {
-        const pct = d.total ? d.done / d.total : 0;
-        const isToday = d.day === today;
-        const mood = moods.find((m) => m.value === d.mood);
-        return (
-          <View
-            key={d.day}
-            style={{ alignItems: 'center', gap: 6, flex: 1 }}
-            accessible
-            accessibilityLabel={`${d.date.toLocaleDateString(undefined, { weekday: 'long' })}: ${d.done} rituals${mood ? `, felt ${mood.label.toLowerCase()}` : ''}`}
-          >
-            <View style={styles.barTrack}>
-              <View style={[styles.barFill, { height: `${Math.max(pct * 100, d.done ? 12 : 0)}%` }]} />
-            </View>
-            <View style={[styles.moodDot, mood ? { backgroundColor: mood.color } : null]} />
-            <Txt
-              style={[
-                { fontFamily: fonts.hand, fontSize: 18, lineHeight: 20, color: colors.muted },
-                isToday && { color: colors.terracotta, fontFamily: fonts.handBold },
-              ]}
-            >
-              {shortWeekday(d.date)}
-            </Txt>
-          </View>
-        );
-      })}
     </View>
   );
 }
@@ -323,19 +274,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   kanji: { fontSize: 24, color: colors.terracotta },
-  ritual: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10, minHeight: 44 },
-  radio: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.5,
-    borderColor: colors.sage,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.paper,
-  },
-  radioOn: { borderColor: colors.forest },
-  radioDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.forest },
   link: { color: colors.forest, textDecorationLine: 'underline' },
   hair: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line },
   kindTag: { width: 4, height: 32, borderRadius: 2 },
@@ -351,8 +289,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     alignItems: 'center',
   },
-  barTrack: { width: 10, height: 56, borderRadius: 5, backgroundColor: colors.cream, justifyContent: 'flex-end', overflow: 'hidden' },
-  barFill: { width: '100%', backgroundColor: colors.sage, borderRadius: 5 },
-  moodDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.line },
   footer: { alignItems: 'center', gap: space.md, paddingVertical: space.xl },
 });

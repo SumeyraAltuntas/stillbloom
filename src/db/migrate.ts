@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { addDays } from '@/lib/dates';
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 // Everything lives in a single on-device SQLite file. Nothing is sent anywhere.
 const SCHEMA_V1 = `
@@ -100,6 +100,15 @@ CREATE TABLE IF NOT EXISTS checkins (
 );
 `;
 
+// v2: simple daily tracking (water glasses, hours slept)
+const SCHEMA_V2 = `
+CREATE TABLE IF NOT EXISTS daily_stats (
+  day TEXT PRIMARY KEY NOT NULL,
+  water INTEGER NOT NULL DEFAULT 0,
+  sleep_hours REAL
+);
+`;
+
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   let version = row?.user_version ?? 0;
@@ -111,6 +120,10 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     await db.execAsync(SCHEMA_V1);
     await seed(db);
     version = 1;
+  }
+  if (version === 1) {
+    await db.execAsync(SCHEMA_V2);
+    version = 2;
   }
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
 }
