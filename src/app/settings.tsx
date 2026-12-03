@@ -1,0 +1,213 @@
+import { useEffect, useState } from 'react';
+import { Linking, Share, StyleSheet, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { BackHeader, Button, Screen, SectionLabel, Txt } from '@/components/ui';
+import { Paper } from '@/components/scrapbook';
+import { Chips, ErrorText, Field, Segment, Toggle } from '@/components/form';
+import { getSetting, setSetting } from '@/db/home';
+import { eraseAll, exportAll } from '@/db/account';
+import { askPermission, defaultPrefs, loadPrefs, permissionStatus, rescheduleAll, savePrefs, type ReminderPrefs } from '@/lib/reminders';
+import { colors, fonts, radius, space } from '@/theme';
+
+const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function timeDate(h: number, m: number) {
+  const d = new Date();
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+export default function Settings() {
+  const db = useSQLiteContext();
+  const [name, setName] = useState('');
+  const [nameSaved, setNameSaved] = useState(false);
+  const [prefs, setPrefs] = useState<ReminderPrefs>(defaultPrefs);
+  const [perm, setPerm] = useState<'granted' | 'denied' | 'undetermined'>('undetermined');
+  const [scheduled, setScheduled] = useState<number | null>(null);
+  const [confirmText, setConfirmText] = useState('');
+  const [erasing, setErasing] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      setName((await getSetting(db, 'name')) ?? '');
+      setPrefs(await loadPrefs(db));
+      setPerm(await permissionStatus());
+    })();
+  }, [db]);
+
+  async function update(next: ReminderPrefs) {
+    const turningOn = Object.values(next).some((v) => v.on);
+    if (turningOn && perm !== 'granted') {
+      const ok = await askPermission();
+      setPerm(ok ? 'granted' : await permissionStatus());
+      if (!ok) {
+        setMessage('Notifications are turned off for Ma in your iPhone settings, so reminders can’t appear yet.');
+        return;
+      }
+    }
+    setPrefs(next);
+    setMessage(null);
+    await savePrefs(db, next);
+    setScheduled(await rescheduleAll(db));
+  }
+
+  async function saveName() {
+    const n = name.trim();
+    if (!n || n.length > 40) return;
+    await setSetting(db, 'name', n);
+    setNameSaved(true);
+  }
+
+  async function doExport() {
+    const json = await exportAll(db);
+    await Share.share({ message: json, title: 'Ma export' });
+  }
+
+  async function doErase() {
+    setErasing(true);
+    await eraseAll(db);
+    await rescheduleAll(db);
+    router.dismissAll();
+    router.replace('/welcome');
+  }
+
+  return (
+    <Screen>
+      <BackHeader title="Settings" eyebrow="Ma 間" onBack={() => router.back()} />
+
+      {/* Name */}
+      <Paper tone="paper">
+        <Field label="Your name" value={name} onChangeText={(t) => { setName(t); setNameSaved(false); }} maxLength={40} onSubmitEditing={saveName} returnKeyType="done" />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md }}>
+          <Button title="Save" small onPress={saveName} disabled={!name.trim()} />
+          {nameSaved && <Txt variant="caption" style={{ color: colors.forest }}>Saved.</Txt>}
+        </View>
+      </Paper>
+
+      {/* Reminders */}
+      <View>
+        <SectionLabel>Gentle reminders</SectionLabel>
+        <Paper tone="sage" style={{ gap: space.md }}>
+          <Txt variant="caption" style={{ color: colors.charcoal }}>
+            All off by default. Ma only asks for notification permission when you turn one on, and reminders are scheduled on this phone only.
+          </Txt>
+          {perm === 'denied' && (
+            <View style={styles.warn}>
+              <Txt variant="caption" style={{ color: colors.charcoal }}>Notifications are off for Ma in iPhone Settings.</Txt>
+              <Button title="Open iPhone Settings" small kind="secondary" onPress={() => Linking.openSettings()} style={{ alignSelf: 'flex-start' }} />
+            </View>
+          )}
+          {message && <ErrorText>{message}</ErrorText>}
+
+          <Toggle label="Personal breaks" hint={`Every ${prefs.breaks.everyHours} hours, ${prefs.breaks.from}:00–${prefs.breaks.to}:00`} value={prefs.breaks.on} onChange={(on) => update({ ...prefs, breaks: { ...prefs.breaks, on } })} />
+          {prefs.breaks.on && (
+            <Segment<'2' | '3' | '4'>
+              options={[{ key: '2', label: 'Every 2h' }, { key: '3', label: 'Every 3h' }, { key: '4', label: 'Every 4h' }]}
+              value={String(prefs.breaks.everyHours) as '2' | '3' | '4'}
+              onChange={(v) => update({ ...prefs, breaks: { ...prefs.breaks, everyHours: Number(v) as 2 | 3 | 4 } })}
+            />
+          )}
+          <Toggle label="Water" hint="10:30, 1:30 and 4:30" value={prefs.water.on} onChange={(on) => update({ ...prefs, water: { on } })} />
+          <Toggle label="Meals" hint="Lunch at 12:30, dinner at 6:30" value={prefs.meals.on} onChange={(on) => update({ ...prefs, meals: { on } })} />
+
+          <Toggle label="Morning rituals" value={prefs.morning.on} onChange={(on) => update({ ...prefs, morning: { ...prefs.morning, on } })} />
+          {prefs.morning.on && (
+            <TimeRow value={timeDate(prefs.morning.hour, prefs.morning.minute)} onChange={(d) => update({ ...prefs, morning: { on: true, hour: d.getHours(), minute: d.getMinutes() } })} />
+          )}
+          <Toggle label="Evening wind-down" value={prefs.evening.on} onChange={(on) => update({ ...prefs, evening: { ...prefs.evening, on } })} />
+          {prefs.evening.on && (
+            <TimeRow value={timeDate(prefs.evening.hour, prefs.evening.minute)} onChange={(d) => update({ ...prefs, evening: { on: true, hour: d.getHours(), minute: d.getMinutes() } })} />
+          )}
+
+          <Toggle label="Weekly check-in" hint={`${weekdays[prefs.weekly.weekday - 1]} at ${prefs.weekly.hour > 12 ? prefs.weekly.hour - 12 : prefs.weekly.hour}${prefs.weekly.hour >= 12 ? 'pm' : 'am'}`} value={prefs.weekly.on} onChange={(on) => update({ ...prefs, weekly: { ...prefs.weekly, on } })} />
+          {prefs.weekly.on && (
+            <>
+              <Chips
+                options={weekdays.map((w, i) => ({ key: String(i + 1), label: w }))}
+                value={String(prefs.weekly.weekday)}
+                onChange={(v) => update({ ...prefs, weekly: { ...prefs.weekly, weekday: Number(v) } })}
+              />
+              <TimeRow value={timeDate(prefs.weekly.hour, 0)} onChange={(d) => update({ ...prefs, weekly: { ...prefs.weekly, hour: d.getHours() } })} />
+            </>
+          )}
+
+          <Toggle label="Appointments & plans" hint="Before calendar events. Caregiving details stay hidden on the lock screen." value={prefs.events.on} onChange={(on) => update({ ...prefs, events: { ...prefs.events, on } })} />
+          {prefs.events.on && (
+            <Segment<'15' | '30' | '60'>
+              options={[{ key: '15', label: '15 min' }, { key: '30', label: '30 min' }, { key: '60', label: '1 hour' }]}
+              value={String(prefs.events.minutesBefore) as '15' | '30' | '60'}
+              onChange={(v) => update({ ...prefs, events: { ...prefs.events, minutesBefore: Number(v) as 15 | 30 | 60 } })}
+            />
+          )}
+          {scheduled != null && <Txt variant="caption">{scheduled === 0 ? 'No reminders scheduled.' : `${scheduled} reminders scheduled on this phone.`}</Txt>}
+        </Paper>
+      </View>
+
+      {/* Privacy */}
+      <View>
+        <SectionLabel>Privacy</SectionLabel>
+        <Paper tone="cream" style={{ gap: space.sm }}>
+          <Txt variant="body">Everything in Ma is stored only on this iPhone. There is no account, no cloud sync and no analytics.</Txt>
+          <Txt variant="caption">
+            Ma is a personal companion. It is not a medical record, does not give medical advice, and is not an emergency service. In an emergency, call 911. In crisis, call or text 988.
+          </Txt>
+        </Paper>
+      </View>
+
+      {/* Data */}
+      <View>
+        <SectionLabel>Your data</SectionLabel>
+        <Paper tone="paper" style={{ gap: space.md }}>
+          <Txt variant="caption">Export everything as text (JSON) you can save to Files, Notes or send to yourself.</Txt>
+          <Button title="Export my data" kind="secondary" onPress={doExport} />
+        </Paper>
+      </View>
+
+      <Paper tone="blush" style={{ gap: space.md }}>
+        <Txt variant="heading">Erase everything</Txt>
+        <Txt variant="caption" style={{ color: colors.charcoal }}>
+          This permanently deletes all rituals, moods, joys, letters, caregiving records, contacts and reminders from this phone. It cannot be undone. Consider exporting first.
+        </Txt>
+        <Txt variant="label" nativeID="eraseLabel">Type ERASE to confirm</Txt>
+        <TextInput
+          value={confirmText}
+          onChangeText={setConfirmText}
+          autoCapitalize="characters"
+          style={styles.input}
+          accessibilityLabelledBy="eraseLabel"
+          accessibilityLabel="Type ERASE to confirm"
+        />
+        <Button title="Erase all my data" onPress={doErase} disabled={confirmText.trim() !== 'ERASE' || erasing} style={{ backgroundColor: '#8A5A5C' }} />
+      </Paper>
+
+      <Txt variant="caption" style={{ textAlign: 'center', marginTop: space.lg }}>Ma 間 · The art of making room for yourself.</Txt>
+    </Screen>
+  );
+}
+
+function TimeRow({ value, onChange }: { value: Date; onChange: (d: Date) => void }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <Txt variant="caption">At</Txt>
+      <DateTimePicker value={value} mode="time" display="compact" minuteInterval={5} accentColor={colors.forest} themeVariant="light" onValueChange={(_e, d) => onChange(d)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  warn: { backgroundColor: colors.paper, borderRadius: radius.md, padding: space.md, gap: space.sm },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.paper,
+    borderRadius: radius.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: 12,
+    fontFamily: fonts.sans,
+    fontSize: 16,
+    color: colors.charcoal,
+  },
+});

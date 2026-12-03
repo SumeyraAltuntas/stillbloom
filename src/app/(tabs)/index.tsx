@@ -92,6 +92,19 @@ export default function Home() {
             <Txt variant="label">{longDate()}</Txt>
             <Txt variant="display" accessibilityRole="header" style={{ marginTop: 6 }}>{greeting()},</Txt>
             <Txt style={styles.name}>{data.name}</Txt>
+            <View style={styles.quickLinks}>
+              {[
+                { href: '/calendar' as const, label: 'Calendar' },
+                { href: '/journey' as const, label: 'Journey' },
+                { href: '/settings' as const, label: 'Settings' },
+              ].map((l) => (
+                <Link key={l.href} href={l.href} asChild>
+                  <Pressable accessibilityRole="link" style={({ pressed }) => [styles.quick, pressed && { opacity: 0.7 }]}>
+                    <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>{l.label}</Txt>
+                  </Pressable>
+                </Link>
+              ))}
+            </View>
           </View>
           <View style={styles.kanjiStamp}>
             <Txt style={styles.kanji} accessibilityElementsHidden importantForAccessibility="no">間</Txt>
@@ -310,5 +323,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   footer: { alignItems: 'center', gap: space.md, paddingVertical: space.xl },
+  quickLinks: { flexDirection: 'row', gap: space.sm, marginTop: space.md, flexWrap: 'wrap' },
+  quick: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: 34, justifyContent: 'center' },
   comfort: { marginTop: space.md, backgroundColor: '#FAF3DE', borderRadius: radius.md, padding: space.md, gap: 4 },
 });
