@@ -45,8 +45,8 @@ export function WeekStrip({ week }: { week: DaySummary[] }) {
             <View style={[styles.moodDot, mood ? { backgroundColor: mood.color } : null]} />
             <Txt
               style={[
-                { fontFamily: fonts.hand, fontSize: 18, lineHeight: 20, color: colors.muted },
-                isToday && { color: colors.terracotta, fontFamily: fonts.handBold },
+                { fontFamily: fonts.sansMedium, fontSize: 11, lineHeight: 14, color: colors.muted },
+                isToday && { color: colors.forest, fontFamily: fonts.sansSemi },
               ]}
             >
               {shortWeekday(d.date)}

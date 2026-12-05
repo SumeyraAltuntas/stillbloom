@@ -94,11 +94,11 @@ export function BurnoutSheet({ visible, onSave, onClose }: { visible: boolean; o
     setChecked(next);
   };
   return (
-    <Sheet visible={visible} title="A gentle reflection" onClose={onClose} onShow={() => { setChecked(new Set()); setResult(null); }}>
+    <Sheet visible={visible} title="Your energy check" onClose={onClose} onShow={() => { setChecked(new Set()); setResult(null); }}>
       {result == null ? (
         <>
           <Txt variant="body">
-            Caregiving can wear you down slowly. Which of these have felt true lately? This is just for noticing. It is not a test or a diagnosis.
+            Caring takes a lot of love and a lot of energy. Which of these sound like you lately? Just for noticing, no judgment.
           </Txt>
           <View style={{ gap: 2 }}>
             {burnoutSigns.map((s, i) => {
@@ -131,28 +131,28 @@ export function BurnoutSheet({ visible, onSave, onClose }: { visible: boolean; o
 function ReflectionResult({ count, hopeless, onClose }: { count: number; hopeless: boolean; onClose: () => void }) {
   return (
     <View style={{ gap: space.lg }}>
-      <Txt variant="title">Thank you for being honest with yourself.</Txt>
+      <Txt variant="title">Thanks for checking in with you.</Txt>
       {count === 0 ? (
-        <Txt variant="body">Nothing stood out today. Keep protecting the things that help you feel like this.</Txt>
+        <Txt variant="body">You’re in a great place! Keep doing what’s working.</Txt>
       ) : count <= 2 ? (
         <Txt variant="body">
-          A few things are weighing on you. That is very human. Consider one small change this week: a scheduled break, asking someone for help, or saying no to one thing.
+          A few things are draining your battery. Pick one small upgrade this week: a planned break, a helping hand, or a cheerful “not today.”
         </Txt>
       ) : (
         <Txt variant="body">
-          Several of these feel true right now. That is a sign to take seriously, not a failing. You deserve support too. It may help to talk with your doctor, a counselor, or a caregiver support service, and to lean on your backup people.
+          You have been giving so much. Noticing this is the first step toward feeling more like yourself again. You deserve care too: a conversation with your doctor or a counselor, and a little help from your backup people, can make things lighter.
         </Txt>
       )}
       {(hopeless || count >= 5) && (
         <View style={styles.help}>
-          <Txt variant="label" style={{ color: colors.charcoal }}>If you need someone now</Txt>
+          <Txt variant="label" style={{ color: colors.charcoal }}>You don’t have to carry this alone</Txt>
           <Txt variant="body">
-            In the US, you can call or text 988 (Suicide & Crisis Lifeline) any time, day or night. In an emergency, call 911.
+            Whenever you would like someone kind to talk to, you can call or text 988, any time, day or night.
           </Txt>
-          <Button title="Call or text 988" small kind="secondary" style={{ alignSelf: 'flex-start' }} onPress={() => Linking.openURL('tel:988')} />
+          <Button title="Talk to someone · 988" small kind="secondary" style={{ alignSelf: 'flex-start' }} onPress={() => Linking.openURL('tel:988')} />
         </View>
       )}
-      <Txt variant="caption">Ma does not diagnose or give medical advice. Your reflection is saved privately on this phone.</Txt>
+      <Txt variant="caption">Just for you, saved privately on this phone.</Txt>
       <Button title="Close" kind="secondary" onPress={onClose} />
     </View>
   );
@@ -160,9 +160,9 @@ function ReflectionResult({ count, hopeless, onClose }: { count: number; hopeles
 
 const reviewPrompts: { key: keyof WeeklyReview; label: string; placeholder: string }[] = [
   { key: 'energy', label: 'What took most of my energy this week?', placeholder: 'Appointments, worry, a hard night…' },
-  { key: 'support', label: 'What support did I receive?', placeholder: 'Who helped, even a little?' },
-  { key: 'forMe', label: 'One thing I did just for me', placeholder: 'However small' },
-  { key: 'need', label: 'What I need next week', placeholder: 'A break, help with a task, an early night…' },
+  { key: 'support', label: 'Who showed up for me?', placeholder: 'Big help or small, it all counts' },
+  { key: 'forMe', label: 'My favorite moment, just for me', placeholder: 'A coffee, a walk, a laugh…' },
+  { key: 'need', label: 'What I’d love next week', placeholder: 'A day off, brunch with a friend, an early night…' },
 ];
 
 export function ReviewSheet({ visible, onSave, onClose }: { visible: boolean; onSave: (r: WeeklyReview) => Promise<void>; onClose: () => void }) {
@@ -170,7 +170,7 @@ export function ReviewSheet({ visible, onSave, onClose }: { visible: boolean; on
   const [error, setError] = useState<string | null>(null);
   return (
     <Sheet visible={visible} title="Weekly review" onClose={onClose} onShow={() => { setR({ energy: '', support: '', forMe: '', need: '' }); setError(null); }}>
-      <Txt variant="hand" style={{ fontSize: 20 }}>Five quiet minutes to look back, and to plan a little care ahead.</Txt>
+      <Txt variant="hand">Five minutes to celebrate your week and plan a little joy for the next one.</Txt>
       {reviewPrompts.map((p) => (
         <Field key={p.key} label={p.label} value={r[p.key]} onChangeText={(t) => { setR({ ...r, [p.key]: t }); setError(null); }} placeholder={p.placeholder} multiline style={{ minHeight: 70 }} maxLength={1000} />
       ))}

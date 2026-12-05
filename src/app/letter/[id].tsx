@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { BackHeader, Button, Screen, Txt } from '@/components/ui';
+import { Button, PageTitle, Screen, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
 import { Sprig } from '@/components/icons';
 import { Chips, DeleteConfirm, ErrorText, Field } from '@/components/form';
@@ -19,17 +19,20 @@ import {
   type LetterDraft,
   type LetterKind,
 } from '@/db/letters';
-import { colors, space } from '@/theme';
+import { libraryLetter, type LibraryLetter } from '@/content/library';
+import { BRAND } from '@/content/brand';
+import { colors, fonts, space } from '@/theme';
 
 export default function LetterScreen() {
   const db = useSQLiteContext();
-  const params = useLocalSearchParams<{ id: string; kind?: string }>();
+  const params = useLocalSearchParams<{ id: string; kind?: string; title?: string }>();
   const isNew = params.id === 'new';
+  const lib = libraryLetter(params.id);
   const [letter, setLetter] = useState<Letter | null>(null);
   const [mode, setMode] = useState<'read' | 'edit'>(isNew ? 'edit' : 'read');
   const [d, setD] = useState<LetterDraft>({
     kind: (params.kind as LetterKind) || 'journal',
-    title: '',
+    title: params.title ?? '',
     body: '',
     openWhen: '',
   });
@@ -39,7 +42,7 @@ export default function LetterScreen() {
   const [missing, setMissing] = useState(false);
 
   useEffect(() => {
-    if (isNew) return;
+    if (isNew || lib) return;
     let alive = true;
     getLetter(db, Number(params.id)).then((l) => {
       if (!alive) return;
@@ -51,7 +54,7 @@ export default function LetterScreen() {
     return () => {
       alive = false;
     };
-  }, [db, isNew, params.id]);
+  }, [db, isNew, lib, params.id]);
 
   const set = (patch: Partial<LetterDraft>) => {
     setD((cur) => ({ ...cur, ...patch }));
@@ -77,10 +80,12 @@ export default function LetterScreen() {
     router.back();
   }
 
+  if (lib) return <LibraryRead lib={lib} />;
+
   if (missing) {
     return (
-      <Screen>
-        <BackHeader title="Not found" onBack={() => router.back()} />
+      <Screen header>
+        <PageTitle title="Not found" />
         <Txt variant="body">This entry no longer exists.</Txt>
       </Screen>
     );
@@ -88,17 +93,17 @@ export default function LetterScreen() {
 
   // Reading view
   if (mode === 'read') {
-    if (!letter) return <Screen><Txt variant="hand" style={{ marginTop: 40 }}>Opening…</Txt></Screen>;
+    if (!letter) return <Screen header>{null}</Screen>;
     const isOpenWhen = letter.kind === 'open_when';
     return (
-      <Screen>
-        <BackHeader title={isOpenWhen ? `Open when ${letter.open_when}` : letter.title || kindLabel(letter.kind)} eyebrow={kindLabel(letter.kind)} onBack={() => router.back()} />
+      <Screen header>
+        <PageTitle title={isOpenWhen ? `Open when ${letter.open_when}` : letter.title || kindLabel(letter.kind)} eyebrow={kindLabel(letter.kind)} />
         <Txt variant="caption">{stamp(letter.created_at)}</Txt>
         {isOpenWhen && (
-          <Txt variant="hand" style={{ fontSize: 21, color: colors.forest }}>You wrote this for a moment just like this one.</Txt>
+          <Txt variant="hand" style={{ color: colors.forest }}>You wrote this for a moment just like this one.</Txt>
         )}
-        <Paper tone={letter.kind === 'affirmation' ? 'sage' : isOpenWhen ? 'butter' : letter.kind === 'letter' ? 'blush' : 'paper'}>
-          <Txt variant={letter.kind === 'affirmation' ? 'quote' : 'body'} style={{ fontSize: letter.kind === 'affirmation' ? 24 : 17, lineHeight: letter.kind === 'affirmation' ? 32 : 27 }} selectable>
+        <Paper>
+          <Txt variant={letter.kind === 'affirmation' ? 'quote' : 'body'} selectable>
             {letter.body}
           </Txt>
         </Paper>
@@ -115,8 +120,8 @@ export default function LetterScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen>
-        <BackHeader title={isNew ? 'New entry' : 'Edit entry'} eyebrow={isCare ? 'Private caregiving journal' : 'Letters to Self'} onBack={() => (isNew || !letter ? router.back() : setMode('read'))} />
+      <Screen header>
+        <PageTitle title={isNew ? 'New entry' : 'Edit entry'} eyebrow={isCare ? 'Private caregiving journal' : 'Letters to Self'} />
 
         {isNew && !isCare && (
           <Chips label="Kind" options={letterKinds.map((k) => ({ key: k.key, label: k.label }))} value={d.kind as never} onChange={(k) => set({ kind: k })} />
@@ -156,6 +161,7 @@ export default function LetterScreen() {
 
         {error && <ErrorText>{error}</ErrorText>}
         <Button title="Save" onPress={save} disabled={busy} />
+        {!isNew && letter && <Button title="Cancel" kind="ghost" onPress={() => setMode('read')} />}
         {!isNew && <DeleteConfirm what="entry" onDelete={remove} />}
         <Txt variant="caption" style={{ textAlign: 'center' }}>Private. Stored only on this phone.</Txt>
       </Screen>
@@ -163,6 +169,27 @@ export default function LetterScreen() {
   );
 }
 
+function LibraryRead({ lib }: { lib: LibraryLetter }) {
+  return (
+    <Screen header>
+      <PageTitle title={lib.title} eyebrow={lib.kind === 'open_when' ? 'Open when…' : `A love letter from ${BRAND.name}`} />
+      <Paper>
+        <Txt variant="body" style={{ fontFamily: fonts.serif }} selectable>
+          {lib.body}
+        </Txt>
+      </Paper>
+      <View style={{ alignItems: 'center' }}>
+        <Sprig size={44} />
+      </View>
+      <Button
+        title="Write back to yourself"
+        kind="secondary"
+        onPress={() => router.replace({ pathname: '/letter/[id]', params: { id: 'new', kind: 'letter', title: `Reply: ${lib.title}` } })}
+      />
+    </Screen>
+  );
+}
+
 const styles = StyleSheet.create({
-  body: { minHeight: 240, fontSize: 17, lineHeight: 26 },
+  body: { minHeight: 240, fontSize: 16, lineHeight: 24 },
 });

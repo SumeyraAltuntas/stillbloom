@@ -1,29 +1,30 @@
-import { Tabs } from 'expo-router';
-import { StyleSheet } from 'react-native';
-import { CareIcon, HomeIcon, JoyIcon, LetterIcon, RitualIcon } from '@/components/icons';
-import { colors, fonts } from '@/theme';
+import { NativeTabs } from 'expo-router/native-tabs';
+import { colors } from '@/theme';
 
+// The system tab bar: SF Symbols, native selection behavior and, on iOS 26, Liquid Glass.
 export default function TabLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.forest,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: {
-          backgroundColor: colors.ivory,
-          borderTopColor: colors.line,
-          borderTopWidth: StyleSheet.hairlineWidth,
-        },
-        tabBarLabelStyle: { fontFamily: fonts.sansMedium, fontSize: 10, letterSpacing: 0.3 },
-        sceneStyle: { backgroundColor: colors.ivory },
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: ({ color }) => <HomeIcon color={color as string} /> }} />
-      <Tabs.Screen name="rituals" options={{ title: 'Rituals', tabBarIcon: ({ color }) => <RitualIcon color={color as string} /> }} />
-      <Tabs.Screen name="joy" options={{ title: 'Joy Edit', tabBarIcon: ({ color }) => <JoyIcon color={color as string} /> }} />
-      <Tabs.Screen name="letters" options={{ title: 'Letters', tabBarIcon: ({ color }) => <LetterIcon color={color as string} /> }} />
-      <Tabs.Screen name="care" options={{ title: 'Care', tabBarIcon: ({ color }) => <CareIcon color={color as string} /> }} />
-    </Tabs>
+    <NativeTabs tintColor={colors.forest} iconColor={{ default: colors.muted, selected: colors.forest }}>
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
+        <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="rituals">
+        <NativeTabs.Trigger.Icon sf={{ default: 'leaf', selected: 'leaf.fill' }} md="spa" />
+        <NativeTabs.Trigger.Label>Rituals</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="joy">
+        <NativeTabs.Trigger.Icon sf="sparkles" md="auto_awesome" />
+        <NativeTabs.Trigger.Label>Joy</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="letters">
+        <NativeTabs.Trigger.Icon sf={{ default: 'envelope', selected: 'envelope.fill' }} md="mail" />
+        <NativeTabs.Trigger.Label>Letters</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="care">
+        <NativeTabs.Trigger.Icon sf={{ default: 'heart', selected: 'heart.fill' }} md="favorite" />
+        <NativeTabs.Trigger.Label>Care</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

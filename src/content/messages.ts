@@ -1,18 +1,40 @@
+// The app's voice: warm, a little witty, and firmly on your side.
+
 export const dailyMessages = [
-  'Rest is not a reward for finishing. It is part of the work of living.',
-  'You are allowed to take up space in your own day.',
-  'A full cup pours more gently than an empty one.',
-  'Small kindnesses to yourself still count. Especially the small ones.',
-  'You do not have to earn a slow morning.',
-  'The people you care for are better held by someone who is also held.',
-  'Today, let one thing be just for you.',
-  'Pause is not absence. It is where you return to yourself.',
-  'Your needs are not an interruption. They are part of the plan.',
-  'There is room for you here, too.',
-  'Go gently. You are doing more than anyone sees.',
-  'What would you offer a dear friend today? Offer it to yourself.',
-  'Softness is a strength you are allowed to keep for yourself.',
-  'Nothing blooms in a hurry.',
+  'Plot twist: today, you are the main character.',
+  'You are allowed to take up space. Lots of it.',
+  'Today’s dress code: comfortable and quietly fabulous.',
+  'Fresh flowers are a perfectly valid life strategy.',
+  'Romanticize the small stuff. Especially the coffee.',
+  'Your needs aren’t an interruption. They’re the headline.',
+  'Make room for joy. It already RSVP’d yes.',
+  'A good day can start with one good song.',
+  'You’re doing beautifully. Yes, really.',
+  'Treat yourself like your favorite person. Because you are.',
+  'Little luxuries count. Big ones too.',
+  'Nothing blooms in a hurry, and that’s half the charm.',
+  'Pour something delicious and sip it like you’re on holiday.',
+  'Happiness is in the details. Go collect a few.',
+];
+
+/** A tiny, fun treat suggestion for each day of the year. */
+export const littleLuxuries = [
+  'Wear the good perfume. On a weekday. For no one but you.',
+  'Buy a single stem of something pretty.',
+  'Take the scenic route home.',
+  'Make your coffee in the nicest cup you own.',
+  'Put on a playlist that makes life feel like a film.',
+  'Eat dessert first. Just this once.',
+  'Five minutes of sunshine on your face.',
+  'Write yourself a compliment and leave it on the mirror.',
+  'Light a candle at lunch, just because.',
+  'Read three pages of a book you love.',
+  'Call the friend who always makes you laugh.',
+  'Order the fanciest thing on the café menu.',
+  'A little slow dance in the kitchen.',
+  'Fresh sheets tonight. Pure luxury.',
+  'Paint your nails a color you’ve never tried.',
+  'Breakfast on a real plate, at a real table.',
 ];
 
 // Moods are feelings, not a score: no order of better or worse.
@@ -26,27 +48,27 @@ export const moods: Mood[] = [
 ];
 
 export const moodReplies: Record<number, string> = {
-  1: 'Hold onto this. Notice what is helping you feel this way.',
-  2: 'Wonderful. Let yourself fully enjoy it.',
-  3: 'Okay is enough. Maybe one small delight today?',
-  4: 'Go gently. Rest counts as care, too.',
-  5: 'That is a lot to carry. Let’s make today smaller: just one kind thing for you.',
+  1: 'What a lovely way to feel. Notice what’s helping.',
+  2: 'Wonderful. Let it carry into the rest of your day.',
+  3: 'An ordinary day belongs here, too.',
+  4: 'If something can wait until tomorrow, it’s okay to let it.',
+  5: 'That sounds like a lot to carry. You can take a minute here.',
 };
 
 export const everyoneFirst = {
-  message:
-    'Thank you for noticing. Caring for others is a beautiful thing, and you are part of the circle of care too. Not later. Today.',
+  title: 'Your turn!',
+  message: 'Plot twist: today, you’re the VIP. Everyone else can wait five minutes. Here’s a little something, just for you.',
   actions: [
-    'Drink a full glass of water, slowly, sitting down.',
-    'Step outside for five minutes. No phone, just air.',
-    'Eat something nourishing, away from a screen.',
-    'Put on a song you love and do nothing else for its length.',
-    'Text one person who makes you feel like yourself.',
-    'Close your eyes and take ten slow breaths.',
-    'Make your favorite warm drink and hold it with both hands.',
-    'Stretch your shoulders, neck and hands for two minutes.',
-    'Write one sentence about how you are actually feeling.',
-    'Say no, or not yet, to one thing today.',
+    'Make your favorite drink in your prettiest cup.',
+    'Step outside for five minutes of sky and fresh air.',
+    'Put on one song you love and dance, or at least sway.',
+    'Eat something delicious, sitting down, no screens.',
+    'Text the person who always makes you laugh.',
+    'Close your eyes and take ten big, slow breaths.',
+    'Swipe on your favorite lipstick or lotion. Just because.',
+    'Stretch like a cat for two whole minutes.',
+    'Write down one thing you’re proud of today.',
+    'Say a cheerful “not today” to one thing on your list.',
   ],
 };
 

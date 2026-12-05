@@ -23,12 +23,7 @@ export type DaySummary = { day: string; date: Date; done: number; total: number;
 export type HomeData = {
   name: string | null;
   mood: number | null;
-  rituals: RitualToday[];
-  todayEvents: EventRow[];
-  nextEvent: EventRow | null;
-  joy: JoyRow | null;
-  week: DaySummary[];
-  comfortLetter: { id: number; topic: string } | null;
+  comfortLetter: { id: string; topic: string } | null;
 };
 
 export async function getSetting(db: SQLiteDatabase, key: string) {
@@ -43,42 +38,10 @@ export async function setSetting(db: SQLiteDatabase, key: string, value: string)
   );
 }
 
-export async function loadHome(db: SQLiteDatabase, joyAvoid?: number): Promise<HomeData> {
+export async function loadHome(db: SQLiteDatabase): Promise<HomeData> {
   const today = dayKey();
-  const now = new Date();
-  const startOfDay = new Date(now); startOfDay.setHours(0, 0, 0, 0);
-  const endOfDay = new Date(now); endOfDay.setHours(23, 59, 59, 999);
-
   const name = await getSetting(db, 'name');
   const moodRow = await db.getFirstAsync<{ mood: number }>('SELECT mood FROM moods WHERE day = ?', today);
-
-  const rituals = await db.getAllAsync<RitualToday>(
-    `SELECT r.id, r.title, r.period, r.category,
-            CASE WHEN l.ritual_id IS NULL THEN 0 ELSE 1 END AS done
-       FROM rituals r
-       LEFT JOIN ritual_logs l ON l.ritual_id = r.id AND l.day = ?
-      WHERE r.active = 1
-      ORDER BY CASE r.period WHEN 'morning' THEN 0 WHEN 'afternoon' THEN 1 ELSE 2 END, r.sort`,
-    today,
-  );
-
-  const todayEvents = await db.getAllAsync<EventRow>(
-    'SELECT id, title, kind, start_at FROM events WHERE start_at BETWEEN ? AND ? ORDER BY start_at',
-    startOfDay.toISOString(), endOfDay.toISOString(),
-  );
-  const nextEvent = await db.getFirstAsync<EventRow>(
-    'SELECT id, title, kind, start_at FROM events WHERE start_at > ? ORDER BY start_at LIMIT 1',
-    now.toISOString(),
-  );
-
-  const joy = await db.getFirstAsync<JoyRow>(
-    `SELECT id, title, category, status FROM joy_items
-      WHERE status IN ('idea','postponed') AND id != ?
-      ORDER BY RANDOM() LIMIT 1`,
-    joyAvoid ?? -1,
-  );
-
-  const week = await loadWeek(db, rituals.length);
 
   // When today feels heavy, surface a letter you wrote for exactly this moment.
   const topic = moodRow?.mood === 5 ? 'overwhelmed' : moodRow?.mood === 4 ? 'exhausted' : null;
@@ -89,12 +52,8 @@ export async function loadHome(db: SQLiteDatabase, joyAvoid?: number): Promise<H
   return {
     name,
     mood: moodRow?.mood ?? null,
-    rituals,
-    todayEvents,
-    nextEvent,
-    joy,
-    week,
-    comfortLetter: letter && topic ? { id: letter.id, topic } : null,
+    // your own letter first; otherwise Ma's ready-written one
+    comfortLetter: topic ? { id: letter ? String(letter.id) : topic === 'overwhelmed' ? 'lib-ow-overwhelmed' : 'lib-ow-exhausted', topic } : null,
   };
 }
 

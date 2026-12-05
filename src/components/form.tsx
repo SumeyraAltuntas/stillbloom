@@ -15,7 +15,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius, space } from '@/theme';
 import { Button, Txt } from './ui';
 
-/** A bottom sheet with a scrollable body, used for all add/edit forms. */
+/**
+ * A native iOS page sheet (swipe down to dismiss), used for every add/edit form.
+ * `action` is an optional primary button shown in the sheet's top bar.
+ */
 export function Sheet({
   visible,
   title,
@@ -31,28 +34,24 @@ export function Sheet({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} onShow={onShow}>
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close">
-          <View style={styles.backdrop} />
-        </Pressable>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ maxHeight: '92%' }}>
-          <View style={styles.sheet} accessibilityViewIsModal>
-            <View style={styles.handle} />
-            <View style={styles.sheetHead}>
-              <Txt variant="title" accessibilityRole="header" style={{ flex: 1 }}>{title}</Txt>
-              <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
-                <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Close</Txt>
-              </Pressable>
-            </View>
-            <ScrollView
-              contentContainerStyle={{ gap: space.lg, paddingBottom: insets.bottom + space.xl }}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {children}
-            </ScrollView>
-          </View>
+    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} onShow={onShow}>
+      <View style={styles.sheet} accessibilityViewIsModal>
+        <View style={styles.grabber} />
+        <View style={styles.sheetHead}>
+          <Txt variant="title" accessibilityRole="header" style={{ flex: 1 }} numberOfLines={2}>{title}</Txt>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={styles.closeBtn}>
+            <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansSemi }}>Close</Txt>
+          </Pressable>
+        </View>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+          <ScrollView
+            contentContainerStyle={{ gap: space.lg, paddingHorizontal: space.xl, paddingBottom: insets.bottom + space.xxl }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            showsVerticalScrollIndicator={false}
+          >
+            {children}
+          </ScrollView>
         </KeyboardAvoidingView>
       </View>
     </Modal>
@@ -236,7 +235,7 @@ export function DateTimeField({
         )}
         {optional && (
           <Pressable onPress={() => onChange(null)} accessibilityRole="button" accessibilityLabel="Clear date" hitSlop={8}>
-            <Txt variant="caption" style={{ textDecorationLine: 'underline' }}>Clear</Txt>
+            <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Clear</Txt>
           </Pressable>
         )}
       </View>
@@ -296,16 +295,10 @@ export function money(n: number) {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(48,51,47,0.28)' },
-  sheet: {
-    backgroundColor: colors.ivory,
-    borderTopLeftRadius: radius.lg + 6,
-    borderTopRightRadius: radius.lg + 6,
-    paddingHorizontal: space.xl,
-    paddingTop: space.md,
-  },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', marginBottom: space.lg },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.line, marginBottom: space.md },
+  sheet: { flex: 1, backgroundColor: colors.ivory },
+  grabber: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, backgroundColor: colors.line, marginTop: space.sm },
+  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.xl, paddingTop: space.lg, paddingBottom: space.lg },
+  closeBtn: { minHeight: 44, justifyContent: 'center' },
   input: {
     borderWidth: 1,
     borderColor: colors.line,

@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import * as Haptics from 'expo-haptics';
 import { Button, Screen, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
+import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Sprig } from '@/components/icons';
 import { KindNote } from '@/components/KindNote';
 import { JoySheet } from '@/components/JoySheet';
@@ -14,10 +15,10 @@ import { deleteJoy, loadJoy, saveJoy, setBudget, setJoyStatus, type JoyDraft, ty
 import { colors, fonts, radius, space } from '@/theme';
 
 const emptyText: Record<JoyStatus, string> = {
-  idea: 'Your wishlist is open. What would make you smile?',
-  planned: 'Nothing planned yet. Pick something from your wishlist and give it a date.',
-  completed: 'Your memories will gather here, one lovely thing at a time.',
-  postponed: 'Nothing set aside. Things you move to “later” wait here, no pressure.',
+  idea: 'Your wishlist is wide open. What would make you smile?',
+  planned: 'Nothing planned yet. Pick a favorite from your wishlist and give it a date.',
+  completed: 'Your highlight reel starts here, one lovely thing at a time.',
+  postponed: 'Nothing saved for later. Ideas you park here stay fresh, no pressure.',
 };
 
 export default function Joy() {
@@ -36,16 +37,15 @@ export default function Joy() {
   if (error) {
     return (
       <Screen>
-        <Txt variant="title">Something went quiet.</Txt>
+        <Txt variant="title">Something went wrong.</Txt>
         <Txt variant="body">We could not open your Joy Edit: {error}</Txt>
         <Button title="Try again" onPress={reload} />
       </Screen>
     );
   }
-  if (!data) return <Screen><Txt variant="hand" style={{ marginTop: 40 }}>Gathering your joys…</Txt></Screen>;
+  if (!data) return <Screen>{null}</Screen>;
 
   const visible = data.items.filter((i) => i.status === status && (!cat || i.category === cat));
-  const counts = Object.fromEntries(joyStatuses.map((s) => [s.key, data.items.filter((i) => i.status === s.key).length])) as Record<JoyStatus, number>;
   const comingUp = data.items.filter((i) => i.status === 'planned' && i.event_start && new Date(i.event_start) > new Date()).slice(0, 3);
   const pool = data.items.filter((i) => i.status === 'idea' || i.status === 'postponed');
 
@@ -76,7 +76,7 @@ export default function Joy() {
   async function onSave(d: JoyDraft, eventId: number | null) {
     await saveJoy(db, d, eventId);
     setDraft(null);
-    if (d.status === 'completed') setKind('A memory made. Well done, you.');
+    if (d.status === 'completed') setKind('Saved to your memories.');
     reload();
   }
   async function onDelete(id: number) {
@@ -87,7 +87,7 @@ export default function Joy() {
   async function quick(i: JoyItem, s: JoyStatus) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await setJoyStatus(db, i.id, s);
-    if (s === 'completed') setKind('A memory made. Tap it to write what you loved.');
+    if (s === 'completed') setKind('Saved to your memories. Tap it to add what you loved.');
     reload();
   }
   async function saveBudget() {
@@ -110,14 +110,18 @@ export default function Joy() {
           <Txt variant="display" accessibilityRole="header">Things to look forward to</Txt>
         </View>
 
+        <EditorialPhoto scene="joy" />
+
+        <Txt variant="quote">Little things to look forward to, chosen by you.</Txt>
+
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Button title="Surprise me" onPress={() => shuffle()} style={{ flex: 1, backgroundColor: colors.terracotta }} disabled={pool.length === 0} />
+          <Button title="Surprise me" onPress={() => shuffle()} style={{ flex: 1 }} disabled={pool.length === 0} />
           <Button title="+ Add" kind="secondary" onPress={openNew} />
         </View>
 
         {/* Coming up */}
         {comingUp.length > 0 && (
-          <Paper tone="blush">
+          <Paper>
             <Txt variant="label" style={{ marginBottom: space.sm }}>Coming up for you</Txt>
             {comingUp.map((i) => (
               <Pressable key={i.id} onPress={() => openEdit(i)} accessibilityRole="button" style={styles.upRow}>
@@ -132,7 +136,7 @@ export default function Joy() {
         )}
 
         {/* Budget */}
-        <Paper tone="butter">
+        <Paper>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
             <Txt variant="label">{monthName} self-gifting</Txt>
             {!editingBudget && (
@@ -142,7 +146,7 @@ export default function Joy() {
                 accessibilityLabel="Set monthly budget"
                 hitSlop={8}
               >
-                <Txt variant="caption" style={{ color: colors.forest, textDecorationLine: 'underline' }}>{data.budget ? 'Change' : 'Set budget'}</Txt>
+                <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>{data.budget ? 'Change' : 'Set budget'}</Txt>
               </Pressable>
             )}
           </View>
@@ -166,28 +170,28 @@ export default function Joy() {
             </View>
           ) : data.budget ? (
             <>
-              <Txt style={{ fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, marginTop: 6 }}>
+              <Txt style={{ fontFamily: fonts.serif, fontSize: 34, lineHeight: 40, marginTop: 6 }}>
                 {money(data.spentThisMonth)} <Txt variant="caption">of {money(data.budget)}</Txt>
               </Txt>
               <View style={styles.track} accessible accessibilityLabel={`${money(data.spentThisMonth)} spent of ${money(data.budget)}`}>
                 <View style={[styles.fill, { width: `${pct * 100}%` }]} />
               </View>
-              <Txt variant="hand" style={{ fontSize: 19, marginTop: space.sm }}>
+              <Txt variant="hand" style={{ marginTop: space.sm }}>
                 {data.spentThisMonth === 0
-                  ? 'Waiting to be spent on you.'
+                  ? 'All yours to spend on something lovely.'
                   : data.spentThisMonth >= data.budget
-                    ? 'Fully spent on you. As it should be.'
+                    ? 'Fully spent on you, as it should be.'
                     : `${money(data.budget - data.spentThisMonth)} left to treat yourself.`}
               </Txt>
             </>
           ) : (
-            <Txt variant="hand" style={{ fontSize: 19, marginTop: space.sm }}>Set aside a little each month, just for you.</Txt>
+            <Txt variant="hand" style={{ marginTop: space.sm }}>Set a little treat budget each month. You deserve it.</Txt>
           )}
         </Paper>
 
         {/* Status + category filters */}
         <Segment<JoyStatus>
-          options={joyStatuses.map((s) => ({ key: s.key, label: counts[s.key] ? `${s.label} ${counts[s.key]}` : s.label }))}
+          options={joyStatuses}
           value={status}
           onChange={setStatus}
         />
@@ -204,7 +208,7 @@ export default function Joy() {
         {visible.length === 0 ? (
           <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xl }}>
             <Sprig size={56} />
-            <Txt variant="hand" style={{ textAlign: 'center', fontSize: 20 }}>{cat ? 'Nothing in this category yet.' : emptyText[status]}</Txt>
+            <Txt variant="hand" style={{ textAlign: 'center' }}>{cat ? 'Nothing in this category yet.' : emptyText[status]}</Txt>
             <Button title="+ Add something" small kind="secondary" onPress={openNew} />
           </View>
         ) : (
@@ -225,7 +229,7 @@ export default function Joy() {
           <View style={{ gap: space.lg }}>
             <View style={[styles.surprise, { backgroundColor: '#F7EBE7' }]}>
               <Txt variant="label" style={{ color: colors.terracotta }}>{joyCategoryOf(surprise.category).label}</Txt>
-              <Txt variant="display" style={{ fontSize: 32, lineHeight: 36 }}>{surprise.title}</Txt>
+              <Txt variant="display">{surprise.title}</Txt>
               {surprise.notes && <Txt variant="caption">{surprise.notes}</Txt>}
             </View>
             <Button
@@ -253,7 +257,7 @@ function JoyCard({ i, onOpen, onQuick, onPlan }: { i: JoyItem; onOpen: () => voi
   const done = i.status === 'completed';
   return (
     <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${i.title}, ${c.label}`} style={({ pressed }) => pressed && { opacity: 0.85 }}>
-      <Paper tone={done ? 'blush' : 'paper'} style={{ paddingVertical: space.lg }}>
+      <Paper style={{ paddingVertical: space.lg }}>
         <View style={{ flexDirection: 'row', gap: space.md }}>
           <View style={[styles.bar, { backgroundColor: c.color, height: 'auto', alignSelf: 'stretch' }]} />
           <View style={{ flex: 1, gap: 4 }}>
@@ -273,11 +277,11 @@ function JoyCard({ i, onOpen, onQuick, onPlan }: { i: JoyItem; onOpen: () => voi
               </Txt>
             )}
             {done && i.memory ? (
-              <Txt variant="hand" style={{ fontSize: 20, marginTop: 4 }}>“{i.memory}”</Txt>
+              <Txt variant="hand" style={{ marginTop: 4 }}>“{i.memory}”</Txt>
             ) : i.notes ? (
               <Txt variant="caption" numberOfLines={2}>{i.notes}</Txt>
             ) : null}
-            {done && !i.memory && <Txt variant="caption" style={{ textDecorationLine: 'underline' }}>Add a memory</Txt>}
+            {done && !i.memory && <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Add a memory</Txt>}
 
             {!done && (
               <View style={styles.actions}>

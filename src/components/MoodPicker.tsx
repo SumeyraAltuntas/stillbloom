@@ -1,39 +1,28 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { moods } from '@/content/messages';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, radius, space } from '@/theme';
+import { CheckIcon } from './icons';
+import { MoodArt } from './moodArt';
 import { Txt } from './ui';
-import { Stamp } from './scrapbook';
-import { moodArt } from './moodArt';
 
+/** A native-feeling list of moods, each with its small illustration. */
 export function MoodPicker({ value, onChange }: { value: number | null; onChange: (v: number) => void }) {
   return (
-    <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="How are you today?">
-      {moods.map((m) => {
-        const selected = value === m.value;
-        const Art = moodArt[m.value];
+    <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel="How are you?">
+      {moods.map((mood) => {
+        const checked = mood.value === value;
         return (
           <Pressable
-            key={m.value}
-            onPress={() => onChange(m.value)}
+            key={mood.value}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            accessibilityLabel={m.label}
-            style={({ pressed }) => [
-              styles.item,
-              { transform: [{ scale: selected ? 1.06 : pressed ? 0.95 : 1 }] },
-            ]}
-            hitSlop={4}
+            accessibilityLabel={mood.label}
+            accessibilityState={{ checked }}
+            onPress={() => onChange(mood.value)}
+            style={({ pressed }) => [styles.row, checked && [styles.selectedRow, { backgroundColor: `${mood.color}2E` }], pressed && styles.pressed]}
           >
-            <Stamp width={56} height={64} fill={selected ? '#FFFDF8' : colors.paper} border={selected ? colors.forest : undefined}>
-              <Art size={38} />
-            </Stamp>
-            <Txt
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[styles.label, selected && { color: colors.forest, fontFamily: fonts.handBold }]}
-            >
-              {m.label}
-            </Txt>
+            <MoodArt mood={mood.value} size={50} flush />
+            <Txt variant="body" style={[styles.label, checked && styles.selected]}>{mood.label}</Txt>
+            {checked && <CheckIcon size={18} color={colors.forest} />}
           </Pressable>
         );
       })}
@@ -42,7 +31,22 @@ export function MoodPicker({ value, onChange }: { value: number | null; onChange
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 4 },
-  item: { alignItems: 'center', gap: 6, width: '19%' },
-  label: { fontFamily: fonts.hand, fontSize: 17, lineHeight: 20, color: colors.ink },
+  list: { borderTopColor: colors.line, borderTopWidth: StyleSheet.hairlineWidth },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.lg,
+    minHeight: 56,
+    paddingVertical: space.sm,
+    // rows bleed slightly past the page margin so the selected tint has room to breathe,
+    // while the picture and text stay aligned with everything above
+    marginHorizontal: -space.sm,
+    paddingHorizontal: space.sm,
+    borderBottomColor: colors.line,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  label: { flex: 1 },
+  selected: { color: colors.forest, fontFamily: fonts.sansMedium },
+  selectedRow: { borderRadius: radius.md, borderBottomColor: 'transparent' },
+  pressed: { backgroundColor: colors.cream },
 });

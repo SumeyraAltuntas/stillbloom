@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
-import { BackHeader, Button, Screen, Txt } from '@/components/ui';
+import { Button, Screen, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
 import { EventSheet } from '@/components/EventSheet';
 import { useLoad } from '@/lib/useLoad';
@@ -60,10 +59,9 @@ export default function Calendar() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen>
-        <BackHeader title="Calendar" eyebrow="Your time" onBack={() => router.back()} />
+      <Screen header>
 
-        <Paper tone="paper" style={{ paddingHorizontal: space.md }}>
+        <Paper style={{ paddingHorizontal: space.md }}>
           <View style={styles.monthRow}>
             <Pressable onPress={() => shift(-1)} accessibilityRole="button" accessibilityLabel="Previous month" hitSlop={10} style={styles.navBtn}>
               <Txt variant="heading">‹</Txt>
@@ -102,7 +100,7 @@ export default function Calendar() {
                     <Txt
                       variant="body"
                       style={[
-                        { fontSize: 15 },
+                        { },
                         !inMonth && { color: colors.taupe },
                         isToday && !isSel && { color: colors.terracotta, fontFamily: fonts.sansSemi },
                         isSel && { color: colors.ivory, fontFamily: fonts.sansSemi },
@@ -126,7 +124,7 @@ export default function Calendar() {
           {eventKinds.map((k) => (
             <View key={k.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <View style={[styles.dot, { backgroundColor: k.color }]} />
-              <Txt variant="caption" style={{ fontSize: 12 }}>{k.label}</Txt>
+              <Txt variant="caption">{k.label}</Txt>
             </View>
           ))}
         </View>
@@ -136,7 +134,7 @@ export default function Calendar() {
         </View>
 
         {selectedEvents.length === 0 ? (
-          <Txt variant="hand" style={{ fontSize: 20 }}>A clear day.</Txt>
+          <Txt variant="hand">A clear day.</Txt>
         ) : (
           <View style={{ gap: space.sm }}>
             {selectedEvents.map((e) => (

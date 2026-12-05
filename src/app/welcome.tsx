@@ -3,7 +3,9 @@ import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'rea
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Button, Screen, Txt } from '@/components/ui';
-import { Sprig } from '@/components/icons';
+import { EditorialPhoto } from '@/components/EditorialPhoto';
+import { Wordmark } from '@/components/Wordmark';
+import { BRAND } from '@/content/brand';
 import { setSetting } from '@/db/home';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -29,20 +31,12 @@ export default function Welcome() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Screen>
-        <View style={{ alignItems: 'flex-start', marginTop: space.xxl }}>
-          <Sprig size={80} />
-        </View>
         <View style={{ gap: space.md }}>
           <Txt variant="label">Welcome to</Txt>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.md }}>
-            <Txt style={styles.wordmark}>Ma</Txt>
-            <Txt style={styles.kanji} accessibilityLabel="Japanese character ma">間</Txt>
-          </View>
-          <Txt variant="quote">The art of making room for yourself.</Txt>
-          <Txt variant="body" style={{ marginTop: space.sm }}>
-            In Japanese, ma is the meaningful space between things. The pause that gives everything else its shape.
-            This is a place to keep that space for you.
-          </Txt>
+          <Wordmark size={62} />
+          <EditorialPhoto scene="joy" />
+          <Txt variant="quote">{BRAND.tagline}</Txt>
+          <Txt variant="body" style={{ marginTop: space.sm }}>{BRAND.about}</Txt>
         </View>
 
         <View style={{ gap: space.sm, marginTop: space.lg }}>
@@ -67,8 +61,7 @@ export default function Welcome() {
 
         <View style={styles.privacy}>
           <Txt variant="caption">
-            Everything you write stays on this phone. There is no account and nothing is sent anywhere.
-            Ma is a personal companion, not a medical record or an emergency service.
+            Everything you write stays on this phone, just for you. No account, nothing shared.
           </Txt>
         </View>
       </Screen>
@@ -77,8 +70,6 @@ export default function Welcome() {
 }
 
 const styles = StyleSheet.create({
-  wordmark: { fontFamily: fonts.serif, fontSize: 72, lineHeight: 78, color: colors.charcoal },
-  kanji: { fontSize: 34, color: colors.forest, fontWeight: '300' },
   input: {
     borderWidth: 1,
     borderColor: colors.line,

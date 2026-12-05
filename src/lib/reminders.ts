@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { getSetting, setSetting } from '@/db/home';
+import { BRAND } from '@/content/brand';
 
 // Reminders are local notifications scheduled on this phone. Nothing is sent to a server.
 
@@ -68,9 +69,9 @@ export async function askPermission(): Promise<boolean> {
 const daily = (hour: number, minute: number) => ({ type: Notifications.SchedulableTriggerInputTypes.DAILY, hour, minute }) as const;
 
 const breakLines = [
-  'A pause for you. Stand up, stretch, breathe.',
-  'You have been giving a lot. Take five minutes for you.',
-  'Time for a small break. Everything else can wait.',
+  'Stretch break. Shoulders down, one big breath.',
+  'Five minutes, just for you. Everyone else can wait.',
+  'Treat time: tea, sunshine or a favorite song?',
 ];
 
 /** Clears and re-creates every Ma reminder from the saved preferences. */
@@ -88,20 +89,20 @@ export async function rescheduleAll(db: SQLiteDatabase) {
     let i = 0;
     for (let h = prefs.breaks.from; h < prefs.breaks.to; h += prefs.breaks.everyHours) {
       if (h === prefs.breaks.from) continue; // no break reminder at the very start of the day
-      add('Ma', breakLines[i++ % breakLines.length], daily(h, 0));
+      add(BRAND.name, breakLines[i++ % breakLines.length], daily(h, 0));
     }
   }
   if (prefs.water.on) {
-    [10, 13, 16].forEach((h) => add('Ma', 'A glass of water for you?', daily(h, 30)));
+    [10, 13, 16].forEach((h) => add(BRAND.name, 'A glass of water for you?', daily(h, 30)));
   }
   if (prefs.meals.on) {
-    add('Ma', 'Lunch time. Sit down and nourish yourself.', daily(12, 30));
-    add('Ma', 'Have you eaten something good this evening?', daily(18, 30));
+    add(BRAND.name, 'Lunch date with yourself. Sit down and enjoy it.', daily(12, 30));
+    add(BRAND.name, 'Dinner time. Something good, on a real plate.', daily(18, 30));
   }
-  if (prefs.morning.on) add('Ma', 'Good morning. Your morning rituals are waiting, gently.', daily(prefs.morning.hour, prefs.morning.minute));
-  if (prefs.evening.on) add('Ma', 'Time to wind down. A few quiet minutes for you.', daily(prefs.evening.hour, prefs.evening.minute));
+  if (prefs.morning.on) add(BRAND.name, 'Good morning. Your morning rituals are ready.', daily(prefs.morning.hour, prefs.morning.minute));
+  if (prefs.evening.on) add(BRAND.name, 'Cozy hour: time to wind down and treat yourself.', daily(prefs.evening.hour, prefs.evening.minute));
   if (prefs.weekly.on) {
-    add('Ma', 'Your weekly check-in. How are you, really?', {
+    add(BRAND.name, 'Your weekly check-in is ready. How was your week?', {
       type: Notifications.SchedulableTriggerInputTypes.WEEKLY,
       weekday: prefs.weekly.weekday,
       hour: prefs.weekly.hour,
@@ -127,7 +128,7 @@ export async function rescheduleAll(db: SQLiteDatabase) {
           : e.kind === 'joy'
             ? `Something lovely soon: ${e.title}`
             : `Coming up in ${prefs.events.minutesBefore} minutes: ${e.title}`;
-      add('Ma', body, { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at });
+      add(BRAND.name, body, { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at });
     }
   }
 

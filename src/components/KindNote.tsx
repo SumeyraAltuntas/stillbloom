@@ -4,16 +4,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, shadow, space } from '@/theme';
 
 export const kindWords = [
-  'Look at you, taking care of you.',
-  'That counts. It really does.',
-  'A small kindness, well given.',
-  'You just made a little room for yourself.',
-  'Your future self says thank you.',
-  'Gently done.',
-  'One more leaf on your plant.',
-  'This is what caring for you looks like.',
-  'Proud of you for pausing.',
-  'You are worth this kind of attention.',
+  'Look at you, glowing!',
+  'Ooh, that’s the good stuff.',
+  'Another little win. Love it.',
+  'Main character move.',
+  'Your future self is cheering.',
+  'Chef’s kiss.',
+  'One more leaf on your plant!',
+  'Gorgeous work, truly.',
+  'Treating yourself right. As you should.',
+  'Small step, big glow.',
 ];
 
 export function pickKindWord(avoid?: string | null) {
@@ -72,5 +72,5 @@ const styles = StyleSheet.create({
     ...shadow,
     shadowOpacity: 0.12,
   },
-  text: { fontFamily: fonts.hand, fontSize: 24, lineHeight: 28, color: colors.ink, textAlign: 'center' },
+  text: { fontFamily: fonts.hand, fontSize: 21, lineHeight: 26, color: colors.ink, textAlign: 'center' },
 });

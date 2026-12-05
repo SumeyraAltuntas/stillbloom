@@ -1,123 +1,227 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
+import * as Haptics from 'expo-haptics';
 import Svg, { Path } from 'react-native-svg';
-import { Button, Screen, Txt } from '@/components/ui';
+import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
-import { Sprig } from '@/components/icons';
+import { EditorialPhoto } from '@/components/EditorialPhoto';
+import { Sprig, StarMark } from '@/components/icons';
 import { useLoad } from '@/lib/useLoad';
-import { kindLabel, letterKinds, listLetters, stamp, type Letter, type LetterKind } from '@/db/letters';
+import { dayOfYear } from '@/lib/dates';
+import { affirmations as libraryAffirmations, journalPrompts, loveLetters, openWhenLetters } from '@/content/library';
+import { getFavorites, kindLabel, letterKinds, listLetters, stamp, toggleFavorite, type Letter, type LetterKind } from '@/db/letters';
+import { BRAND } from '@/content/brand';
 import { colors, fonts, radius, space } from '@/theme';
+
+type Envelope = { id: string; topic: string; mine: boolean };
 
 export default function Letters() {
   const [kind, setKind] = useState<LetterKind | null>(null);
   const [q, setQ] = useState('');
-  const { data, error, reload } = useLoad(async (db) => {
-    const [list, openWhen, affirmations] = await Promise.all([
+  const { db, data, error, reload } = useLoad(async (db) => {
+    const [list, ownOpenWhen, ownAffirmations, favorites] = await Promise.all([
       listLetters(db, { kind, q }),
       listLetters(db, { kind: 'open_when' }),
       listLetters(db, { kind: 'affirmation' }),
+      getFavorites(db),
     ]);
-    return { list, openWhen, affirmations };
+    return { list, ownOpenWhen, ownAffirmations, favorites };
   });
 
   useEffect(() => {
     reload();
   }, [kind, q, reload]);
 
-  const [affIndex, setAffIndex] = useState(0);
-  const affirmation = data?.affirmations.length ? data.affirmations[affIndex % data.affirmations.length] : null;
+  const [affIndex, setAffIndex] = useState(() => dayOfYear());
+  const [favOnly, setFavOnly] = useState(false);
+  const [promptShift, setPromptShift] = useState(0);
 
-  function write(k: LetterKind) {
-    router.push({ pathname: '/letter/[id]', params: { id: 'new', kind: k } });
+  const allAffirmations = [
+    ...libraryAffirmations,
+    ...(data?.ownAffirmations ?? []).map((a) => ({ id: `own-${a.id}`, text: a.body })),
+  ];
+  const favs = data?.favorites ?? [];
+  const affPool = favOnly ? allAffirmations.filter((a) => favs.includes(a.id)) : allAffirmations;
+  const affirmation = affPool.length ? affPool[affIndex % affPool.length] : null;
+  const prompt = journalPrompts[(dayOfYear() + promptShift) % journalPrompts.length];
+
+  const envelopes: Envelope[] = [
+    ...(data?.ownOpenWhen ?? []).map((l) => ({ id: String(l.id), topic: l.open_when ?? '', mine: true })),
+    ...openWhenLetters.map((l) => ({ id: l.id, topic: l.topic ?? '', mine: false })),
+  ];
+
+  function write(k: LetterKind, title?: string) {
+    router.push({ pathname: '/letter/[id]', params: title ? { id: 'new', kind: k, title } : { id: 'new', kind: k } });
+  }
+
+  async function onFav(id: string) {
+    Haptics.selectionAsync();
+    await toggleFavorite(db, id);
+    reload();
   }
 
   return (
     <Screen>
       <View style={{ gap: 6, marginTop: space.sm }}>
         <Txt variant="label">Letters to Self</Txt>
-        <Txt variant="display" accessibilityRole="header">A private place to write</Txt>
-        <Txt variant="caption">Everything here stays only on this phone.</Txt>
+        <Txt variant="display" accessibilityRole="header">Words for you</Txt>
       </View>
 
-      {/* Write buttons */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.page }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.page }}>
-        {letterKinds.map((k, i) => (
-          <Pressable
-            key={k.key}
-            onPress={() => write(k.key)}
-            accessibilityRole="button"
-            accessibilityLabel={`Write a new ${k.label}`}
-            style={({ pressed }) => [styles.writeBtn, i === 0 && { backgroundColor: colors.forest, borderColor: colors.forest }, pressed && { opacity: 0.75 }]}
-          >
-            <Txt variant="caption" style={{ color: i === 0 ? colors.ivory : colors.forest, fontFamily: fonts.sansMedium }}>
-              + {k.label}
-            </Txt>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <EditorialPhoto scene="letters" />
 
-      {error && <Txt variant="caption">Could not load your letters: {error}</Txt>}
+      <Txt variant="quote">Letters, affirmations and little notes, ready whenever you need them.</Txt>
 
-      {/* Affirmation spotlight */}
-      {affirmation && !q && !kind && (
-        <Pressable onPress={() => setAffIndex((i) => i + 1)} accessibilityRole="button" accessibilityHint="Shows another affirmation">
-          <Paper tone="sage">
-            <Txt variant="label">Your words</Txt>
-            <Txt variant="quote" style={{ marginTop: space.sm }}>“{affirmation.body}”</Txt>
-            {data!.affirmations.length > 1 && <Txt variant="caption" style={{ marginTop: space.sm }}>Tap for another</Txt>}
-          </Paper>
-        </Pressable>
-      )}
-
-      {/* Open-when envelopes */}
-      {data && data.openWhen.length > 0 && !q && !kind && (
-        <View style={{ gap: space.sm }}>
-          <Txt variant="label">Open when…</Txt>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.page }} contentContainerStyle={{ gap: space.md, paddingHorizontal: space.page }}>
-            {data.openWhen.map((l) => (
-              <Envelope key={l.id} letter={l} />
-            ))}
-          </ScrollView>
-        </View>
-      )}
-
-      {/* Search + filters */}
-      <TextInput
-        value={q}
-        onChangeText={setQ}
-        placeholder="Search your words"
-        placeholderTextColor={colors.taupe}
-        style={styles.search}
-        accessibilityLabel="Search letters"
-        clearButtonMode="while-editing"
-        returnKeyType="search"
-      />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.page }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.page }}>
-        <Filter label="All" on={!kind} onPress={() => setKind(null)} />
-        {letterKinds.map((k) => (
-          <Filter key={k.key} label={k.plural} on={kind === k.key} onPress={() => setKind(kind === k.key ? null : k.key)} />
-        ))}
-      </ScrollView>
-
-      {/* List */}
-      {!data ? (
-        <Txt variant="hand">Opening your letters…</Txt>
-      ) : data.list.length === 0 ? (
-        <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xl }}>
-          <Sprig size={56} />
-          <Txt variant="hand" style={{ textAlign: 'center', fontSize: 20 }}>
-            {q ? 'Nothing matches that search.' : 'A blank page, waiting for you.'}
-          </Txt>
-          {!q && <Button title="Write something" small kind="secondary" onPress={() => write(kind ?? 'journal')} />}
-        </View>
-      ) : (
-        <View style={{ gap: space.md }}>
-          {data.list.map((l) => (
-            <EntryCard key={l.id} l={l} />
+      {/* Open when */}
+      <View style={{ gap: space.sm }}>
+        <SectionLabel>Open when…</SectionLabel>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.page }} contentContainerStyle={{ gap: space.md, paddingHorizontal: space.page }}>
+          {envelopes.map((e) => (
+            <EnvelopeCard key={e.id} e={e} />
           ))}
-        </View>
-      )}
+          <Pressable
+            onPress={() => write('open_when')}
+            accessibilityRole="button"
+            accessibilityLabel="Write your own open-when letter"
+            style={({ pressed }) => [styles.envelope, styles.envelopeAdd, pressed && { opacity: 0.7 }]}
+          >
+            <Txt variant="heading" style={{ color: colors.forest }}>+</Txt>
+            <Txt variant="caption" style={{ textAlign: 'center', color: colors.forest }}>Write your own</Txt>
+          </Pressable>
+        </ScrollView>
+      </View>
+
+      {/* Affirmations */}
+      <View>
+        <SectionLabel
+          action={
+            <Pressable onPress={() => { setFavOnly((f) => !f); setAffIndex(0); }} accessibilityRole="button" accessibilityState={{ selected: favOnly }} hitSlop={8}>
+              <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>
+                {favOnly ? 'Show all' : `Favorites${favs.length ? ` (${favs.length})` : ''}`}
+              </Txt>
+            </Pressable>
+          }
+        >
+          Affirmations
+        </SectionLabel>
+        <Paper style={{ minHeight: 150, justifyContent: 'space-between' }}>
+          {affirmation ? (
+            <>
+              <Txt variant="quote">{affirmation.text}</Txt>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.lg }}>
+                <Pressable
+                  onPress={() => onFav(affirmation.id)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: favs.includes(affirmation.id) }}
+                  accessibilityLabel={favs.includes(affirmation.id) ? 'Remove from favorites' : 'Add to favorites'}
+                  hitSlop={10}
+                >
+                  <Heart filled={favs.includes(affirmation.id)} />
+                </Pressable>
+                <View style={{ flexDirection: 'row', gap: space.sm }}>
+                  <Button title="+ My own" small kind="secondary" onPress={() => write('affirmation')} />
+                  <Button title="Next" small onPress={() => { Haptics.selectionAsync(); setAffIndex((i) => i + 1); }} />
+                </View>
+              </View>
+            </>
+          ) : (
+            <Txt variant="hand">No favorites yet. Tap the heart on any affirmation you love.</Txt>
+          )}
+        </Paper>
+      </View>
+
+      {/* Love letters */}
+      <View style={{ gap: space.sm }}>
+        <SectionLabel>Love letters to you</SectionLabel>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.page }} contentContainerStyle={{ gap: space.md, paddingHorizontal: space.page }}>
+          {loveLetters.map((l) => (
+            <Pressable
+              key={l.id}
+              onPress={() => router.push({ pathname: '/letter/[id]', params: { id: l.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`Love letter: ${l.title}`}
+              style={({ pressed }) => [styles.loveCard, pressed && { transform: [{ scale: 0.97 }] }]}
+            >
+              <Txt variant="label" style={{ color: colors.terracotta }}>From {BRAND.name}</Txt>
+              <Txt variant="heading">{l.title}</Txt>
+              <Txt variant="caption" numberOfLines={2}>{l.body.split('\n').filter(Boolean)[1]}</Txt>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
+
+      {/* Journal prompt */}
+      <Paper>
+        <SectionLabel
+          action={
+            <Pressable onPress={() => setPromptShift((n) => n + 1)} accessibilityRole="button" accessibilityLabel="Another prompt" hitSlop={8}>
+              <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Another</Txt>
+            </Pressable>
+          }
+        >
+          Today’s journal prompt
+        </SectionLabel>
+        <Txt variant="title">{prompt}</Txt>
+        <Button title="Write about this" small style={{ alignSelf: 'flex-start', marginTop: space.lg }} onPress={() => write('journal', prompt)} />
+      </Paper>
+
+      {/* Your own words */}
+      <View style={{ gap: space.md }}>
+        <SectionLabel>Your own words</SectionLabel>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.page }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.page }}>
+          {letterKinds.map((k, i) => (
+            <Pressable
+              key={k.key}
+              onPress={() => write(k.key)}
+              accessibilityRole="button"
+              accessibilityLabel={`Write a new ${k.label}`}
+              style={({ pressed }) => [styles.writeBtn, i === 0 && { backgroundColor: colors.forest, borderColor: colors.forest }, pressed && { opacity: 0.75 }]}
+            >
+              <Txt variant="caption" style={{ color: i === 0 ? colors.ivory : colors.forest, fontFamily: fonts.sansMedium }}>+ {k.label}</Txt>
+            </Pressable>
+          ))}
+        </ScrollView>
+
+        {error && <Txt variant="caption">Could not load your letters: {error}</Txt>}
+
+        {data && (data.list.length > 0 || q || kind) && (
+          <>
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder="Search your words"
+              placeholderTextColor={colors.taupe}
+              style={styles.search}
+              accessibilityLabel="Search your letters"
+              clearButtonMode="while-editing"
+              returnKeyType="search"
+            />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.page }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.page }}>
+              <Filter label="All" on={!kind} onPress={() => setKind(null)} />
+              {letterKinds.map((k) => (
+                <Filter key={k.key} label={k.plural} on={kind === k.key} onPress={() => setKind(kind === k.key ? null : k.key)} />
+              ))}
+            </ScrollView>
+          </>
+        )}
+
+        {!data ? (
+          null
+        ) : data.list.length === 0 ? (
+          <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.lg }}>
+            <Sprig size={48} />
+            <Txt variant="hand" style={{ textAlign: 'center' }}>
+              {q ? 'Nothing matches that search.' : 'Your own pages will live here. Start whenever the mood strikes.'}
+            </Txt>
+          </View>
+        ) : (
+          <View style={{ gap: space.md }}>
+            {data.list.map((l) => (
+              <EntryCard key={l.id} l={l} />
+            ))}
+          </View>
+        )}
+      </View>
     </Screen>
   );
 }
@@ -131,39 +235,58 @@ function EntryCard({ l }: { l: Letter }) {
       accessibilityLabel={`${kindLabel(l.kind)}${l.title ? `: ${l.title}` : ''}, ${stamp(l.created_at)}`}
       style={({ pressed }) => pressed && { opacity: 0.8 }}
     >
-      <Paper tone={l.kind === 'affirmation' ? 'sage' : l.kind === 'letter' ? 'blush' : sealed ? 'butter' : 'paper'} style={{ paddingVertical: space.lg }}>
+      <Paper style={{ paddingVertical: space.lg }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.sm }}>
           <Txt variant="label">{kindLabel(l.kind)}</Txt>
-          <Txt variant="caption" style={{ fontSize: 12 }}>{stamp(l.created_at)}</Txt>
+          <Txt variant="caption">{stamp(l.created_at)}</Txt>
         </View>
         {l.title ? <Txt variant="heading" style={{ marginTop: 6 }}>{l.title}</Txt> : null}
-        <Txt variant="body" numberOfLines={sealed ? 1 : 3} style={[{ marginTop: 4, color: colors.muted }, sealed && { fontFamily: fonts.hand, fontSize: 18 }]}>
-          {sealed ? 'Sealed until you need it' : l.body}
+        <Txt variant="body" numberOfLines={sealed ? 1 : 3} style={[{ marginTop: 4, color: colors.muted }, sealed && { fontFamily: fonts.serifItalic }]}>
+          {sealed ? 'Sealed with love, for the right moment' : l.body}
         </Txt>
       </Paper>
     </Pressable>
   );
 }
 
-function Envelope({ letter }: { letter: Letter }) {
+function EnvelopeCard({ e }: { e: Envelope }) {
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/letter/[id]', params: { id: String(letter.id) } })}
+      onPress={() => router.push({ pathname: '/letter/[id]', params: { id: e.id } })}
       accessibilityRole="button"
-      accessibilityLabel={`Open when ${letter.open_when}`}
+      accessibilityLabel={`Open when ${e.topic}${e.mine ? ', written by you' : ''}`}
       style={({ pressed }) => [styles.envelope, pressed && { transform: [{ scale: 0.97 }] }]}
     >
       <Svg width={150} height={44} viewBox="0 0 150 44" style={{ position: 'absolute', top: 0, left: 0 }}>
         <Path d="M0 0 L75 40 L150 0" stroke={colors.taupe} strokeWidth={1} fill="none" />
       </Svg>
-      <View style={styles.seal}>
-        <Txt style={{ color: colors.ivory, fontSize: 13 }}>間</Txt>
+      <View style={[styles.seal, e.mine && { backgroundColor: colors.forest }]}>
+        <StarMark color={colors.ivory} size={13} />
       </View>
-      <Txt variant="caption" style={{ textAlign: 'center' }}>Open when</Txt>
-      <Txt style={{ fontFamily: fonts.handBold, fontSize: 21, lineHeight: 24, textAlign: 'center', color: colors.ink }} numberOfLines={2}>
-        {letter.open_when}
+      {e.mine && (
+        <View style={styles.mineTag}>
+          <Txt variant="label" style={{ color: colors.forest }}>From you</Txt>
+        </View>
+      )}
+      {/* The section title already says "Open when…", so each envelope shows just its moment. */}
+      <Txt style={styles.topic} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.8}>
+        {e.topic.charAt(0).toUpperCase() + e.topic.slice(1)}
       </Txt>
     </Pressable>
+  );
+}
+
+function Heart({ filled }: { filled: boolean }) {
+  return (
+    <Svg width={26} height={26} viewBox="0 0 24 24">
+      <Path
+        d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20Z"
+        fill={filled ? colors.terracotta : 'none'}
+        stroke={filled ? colors.terracotta : colors.forest}
+        strokeWidth={1.4}
+        strokeLinejoin="round"
+      />
+    </Svg>
   );
 }
 
@@ -204,16 +327,21 @@ const styles = StyleSheet.create({
   },
   envelope: {
     width: 150,
-    height: 120,
-    backgroundColor: '#FAF3DE',
+    height: 132,
+    backgroundColor: '#F4EFDF',
     borderRadius: radius.sm,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.taupe,
     alignItems: 'center',
     justifyContent: 'flex-end',
-    padding: space.md,
+    paddingHorizontal: space.md,
+    paddingTop: 62, // keeps the words clear of the flap and seal
+    paddingBottom: space.md,
     overflow: 'hidden',
   },
+  topic: { fontFamily: fonts.handBold, fontSize: 21, lineHeight: 23, textAlign: 'center', color: colors.ink },
+  mineTag: { position: 'absolute', top: 6, right: 6, backgroundColor: colors.paper, borderRadius: radius.pill, paddingHorizontal: 6, paddingVertical: 2 },
+  envelopeAdd: { backgroundColor: colors.paper, borderStyle: 'dashed', borderColor: colors.forest, justifyContent: 'center', gap: 4, paddingTop: space.md }, // no flap, so no extra top room
   seal: {
     position: 'absolute',
     top: 28,
@@ -223,5 +351,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.terracotta,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  loveCard: {
+    width: 200,
+    minHeight: 130,
+    backgroundColor: '#F3EAE4',
+    borderRadius: radius.md,
+    padding: space.lg,
+    gap: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
   },
 });

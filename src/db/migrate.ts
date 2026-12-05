@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { addDays } from '@/lib/dates';
 
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 
 // Everything lives in a single on-device SQLite file. Nothing is sent anywhere.
 const SCHEMA_V1 = `
@@ -136,8 +136,8 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
   }
   if (version === 2) {
     await db.execAsync(SCHEMA_V3);
-    version = 3;
   }
+  // v4 moves sample letters into the library. Existing letters may have been personalized.
   await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
 }
 
@@ -187,11 +187,5 @@ async function seed(db: SQLiteDatabase) {
     'Pottery class', 'joy', at(5, 10, 30), ids['Try a pottery class'],
   );
 
-  await db.runAsync(
-    'INSERT INTO letters (kind, title, body, open_when) VALUES (?, ?, ?, ?)',
-    'open_when',
-    'Open when exhausted',
-    'You have carried so much, and you have carried it with love. You are allowed to put it down for a while. Nothing important will be lost if you rest tonight.',
-    'exhausted',
-  );
+  // Ready-written letters now live in the app's library (src/content/library.ts).
 }

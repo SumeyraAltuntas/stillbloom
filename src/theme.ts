@@ -1,7 +1,7 @@
 export const colors = {
   ivory: '#F7F5F0',
   cream: '#F0EDE5',
-  paper: '#FBFAF7',
+  paper: '#FFFDF9', // the single card surface
   sage: '#A5AD9A',
   sageSoft: '#DDE1D6',
   forest: '#49584C',
@@ -32,11 +32,11 @@ export const fonts = {
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, page: 22 } as const;
-export const radius = { sm: 10, md: 16, lg: 22, pill: 999 } as const;
+export const radius = { sm: 4, md: 8, lg: 12, pill: 999 } as const;
 
 export const shadow = {
   shadowColor: '#30332F',
-  shadowOpacity: 0.05,
+  shadowOpacity: 0.025,
   shadowRadius: 14,
   shadowOffset: { width: 0, height: 6 },
   elevation: 1,

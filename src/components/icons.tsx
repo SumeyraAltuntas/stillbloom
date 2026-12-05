@@ -1,3 +1,4 @@
+import { Image } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { colors } from '@/theme';
 
@@ -85,12 +86,82 @@ export function ChevronIcon({ dir, color = colors.forest, size = 18 }: { dir: 'u
   );
 }
 
-/** A restrained botanical sprig for editorial decoration. */
-export function Sprig({ color = colors.sage, size = 64 }: P) {
+/** A peony bud for the Sunlight wordmark and letter seals. */
+/** A tiny sun on its arc, placed by the time of day (sunrise on the left, sunset on the right). */
+export function SunPosition({ size = 30, date = new Date() }: { size?: number; date?: Date }) {
+  const h = date.getHours() + date.getMinutes() / 60;
+  const day = h >= 6 && h <= 20;
+  const f = Math.min(1, Math.max(0, (h - 6) / 14));
+  const cx = 15 - 11 * Math.cos(Math.PI * f);
+  const cy = 15 - 11 * Math.sin(Math.PI * f);
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64" fill="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Path d="M14 56C26 44 36 30 44 8" stroke={color} strokeWidth={1.1} strokeLinecap="round" />
-      <Path d="M22 46c-6-1-10-5-11-10 6 0 10 4 11 10ZM28 38c-1-6 1-11 6-14 1 6-1 11-6 14ZM31 32c-6-2-9-6-9-11 6 1 9 5 9 11ZM37 23c0-6 3-10 8-12 0 6-3 10-8 12ZM39 18c-5-3-7-7-6-12 5 2 7 7 6 12Z" stroke={color} strokeWidth={1.1} strokeLinejoin="round" />
+    <Svg width={size} height={size * 0.6} viewBox="0 0 30 18" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Path d="M4 15 A11 11 0 0 1 26 15" stroke={colors.line} strokeWidth={1.2} fill="none" strokeDasharray="1.5 2.5" strokeLinecap="round" />
+      <Path d="M1 15.5h28" stroke={colors.taupe} strokeWidth={1} strokeLinecap="round" />
+      <Circle cx={day ? cx : 26} cy={day ? cy : 15} r={3.4} fill={day ? colors.butter : colors.lavender} stroke={day ? colors.terracotta : '#7D7696'} strokeWidth={1} />
     </Svg>
+  );
+}
+
+/** The brand star: the same glint that sits on the Sunlight wordmark. */
+export function StarMark({ color = colors.terracotta, size = 16 }: P) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 12 12" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Path fill={color} d="M6 0C6.5 4.3 7.5 5.4 11 6C7.5 6.6 6.5 7.7 6 12C5.5 7.7 4.5 6.6 1 6C4.5 5.4 5.5 4.3 6 0Z" />
+    </Svg>
+  );
+}
+
+/** The peony: the bloom your plant reaches, used for achievements. */
+export function PeonyMark({ color = colors.forest, size = 28 }: P) {
+  return (
+    <Svg {...base(size)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Path
+        d="M6 8c1.2-.6 3.4.1 5.3 2.3 1.6-3.4 4.1-5 7.1-5 .7 5.5-1.9 9.1-6.2 9.3C8.9 14.6 6.1 12.2 6 8ZM8.1 7.8C8 5.9 8.5 4.7 9.2 4c1.4.1 2.6 1 3.4 2.1.8-1.7 2-2.8 3.3-3 .6.6.9 1.6.9 2.6M12.2 14.6c-.3 2.5-1.3 5-3.2 7M11.1 18.3c2.3-2.3 4.2-2.8 7-2.7-1.5 2.8-3.9 3.9-7 2.7Z"
+        stroke={color}
+        strokeWidth={1.45}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function CalendarIcon({ color = colors.forest, size = 20, strokeWidth = 1.4 }: P) {
+  return (
+    <Svg {...base(size)}>
+      <Path d="M4.5 6.5h15v13a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-13ZM4.5 10.5h15M8.5 4v4M15.5 4v4" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function SparkleIcon({ color = colors.forest, size = 20, strokeWidth = 1.4 }: P) {
+  return (
+    <Svg {...base(size)}>
+      <Path d="M12 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5ZM18.5 15.5c.3 1.6.9 2.2 2.5 2.5-1.6.3-2.2.9-2.5 2.5-.3-1.6-.9-2.2-2.5-2.5 1.6-.3 2.2-.9 2.5-2.5Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+export function SlidersIcon({ color = colors.forest, size = 20, strokeWidth = 1.4 }: P) {
+  return (
+    <Svg {...base(size)}>
+      <Path d="M5 7h9M18 7h1M5 17h1M10 17h9" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
+      <Circle cx={16} cy={7} r={2} stroke={color} strokeWidth={strokeWidth} />
+      <Circle cx={8} cy={17} r={2} stroke={color} strokeWidth={strokeWidth} />
+    </Svg>
+  );
+}
+
+export function Sprig({ size = 64 }: { size?: number }) {
+  return (
+    <Image
+      source={require('../../assets/botanical/sprig.png')}
+      style={{ width: size, height: size }}
+      resizeMode="contain"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    />
   );
 }

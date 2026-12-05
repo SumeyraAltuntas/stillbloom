@@ -3,9 +3,9 @@ import { colors } from '@/theme';
 export type Period = 'morning' | 'afternoon' | 'evening';
 
 export const periods: { key: Period; label: string; hint: string }[] = [
-  { key: 'morning', label: 'Morning', hint: 'Begin gently' },
-  { key: 'afternoon', label: 'Afternoon', hint: 'A pause in the middle' },
-  { key: 'evening', label: 'Evening', hint: 'Wind down softly' },
+  { key: 'morning', label: 'Morning', hint: 'Rise & shine' },
+  { key: 'afternoon', label: 'Afternoon', hint: 'Midday reset' },
+  { key: 'evening', label: 'Evening', hint: 'Slow & cozy' },
 ];
 
 export type CategoryKey = 'hydration' | 'meals' | 'movement' | 'sleep' | 'rest' | 'personal';

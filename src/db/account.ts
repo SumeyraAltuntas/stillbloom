@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { BRAND } from '@/content/brand';
 
 const TABLES = [
   'settings',
@@ -18,7 +19,7 @@ const TABLES = [
 /** Everything Ma stores, as one JSON document. */
 export async function exportAll(db: SQLiteDatabase) {
   const out: Record<string, unknown> = {
-    app: 'Ma',
+    app: BRAND.name,
     exported_at: new Date().toISOString(),
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   };

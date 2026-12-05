@@ -127,9 +127,9 @@ export const boundaryIdeas = [
   'It is okay to say no, or not yet.',
   'I don’t have to answer every call right away.',
   'Asking for help is a strength, not a failure.',
-  'I take a real lunch break, away from caregiving.',
-  'One evening a week is protected for me.',
-  'I can love someone and still need space.',
+  'I take a real lunch break. Plates, not paper towels.',
+  'One evening a week is mine, all mine.',
+  'I can love someone and still love my own space.',
 ];
 
 // Burnout reflection: these are signs to notice, never a diagnosis.

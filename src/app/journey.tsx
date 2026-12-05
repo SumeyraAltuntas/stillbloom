@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { BackHeader, Button, Screen, SectionLabel, Txt } from '@/components/ui';
+import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
 import { Paper, Stamp } from '@/components/scrapbook';
-import { moodArt } from '@/components/moodArt';
-import { Sprig } from '@/components/icons';
+import { MoodArt } from '@/components/moodArt';
+import { Sprig, PeonyMark } from '@/components/icons';
 import { useLoad } from '@/lib/useLoad';
 import { moods } from '@/content/messages';
 import { joyCategoryOf } from '@/content/kinds';
@@ -14,34 +14,25 @@ export default function Journey() {
   const { data } = useLoad(loadJourney);
   const monthName = new Date().toLocaleDateString(undefined, { month: 'long' });
 
-  if (!data) {
-    return (
-      <Screen>
-        <BackHeader title="Your journey" onBack={() => router.back()} />
-        <Txt variant="hand">Gathering your moments…</Txt>
-      </Screen>
-    );
-  }
+  if (!data) return <Screen header>{null}</Screen>;
 
   const reached = data.milestones.filter((m) => m.reached);
   const next = data.milestones.find((m) => !m.reached);
   const moodTotal = Object.values(data.month.moods).reduce((a, b) => a + b, 0);
   const top = moods.find((m) => m.value === data.week.topMood);
-  const TopArt = top ? moodArt[top.value] : null;
 
   return (
-    <Screen>
-      <BackHeader title="Your journey" eyebrow="Progress, gently" onBack={() => router.back()} />
-      <Txt variant="hand" style={{ fontSize: 21 }}>Not a scorecard. A record of the ways you have cared for yourself.</Txt>
+    <Screen header>
+      <Txt variant="hand">Not a scorecard. A celebration of every way you’ve treated yourself well.</Txt>
 
       {/* Week highlights */}
       <View>
-        <SectionLabel>This week’s highlights</SectionLabel>
-        <Paper tone="butter" style={{ gap: space.md }}>
+        <SectionLabel>Your light this week</SectionLabel>
+        <Paper style={{ gap: space.md }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
-            {TopArt && (
+            {top && (
               <Stamp width={56} height={64}>
-                <TopArt size={38} />
+                <MoodArt mood={top.value} size={44} />
               </Stamp>
             )}
             <View style={{ flex: 1, gap: 2 }}>
@@ -55,10 +46,10 @@ export default function Journey() {
             </View>
           </View>
           {data.week.joys.length > 0 && (
-            <Txt variant="hand" style={{ fontSize: 20 }}>Joy you lived: {data.week.joys.join(', ')}.</Txt>
+            <Txt variant="hand">Joy you lived: {data.week.joys.join(', ')}.</Txt>
           )}
           {data.week.acts === 0 && data.week.joys.length === 0 && (
-            <Txt variant="hand" style={{ fontSize: 20 }}>A quiet week. That is allowed too.</Txt>
+            <Txt variant="hand">A restful week. Gorgeous.</Txt>
           )}
         </Paper>
       </View>
@@ -66,7 +57,7 @@ export default function Journey() {
       {/* Monthly reflection */}
       <View>
         <SectionLabel>{`${monthName} reflection`}</SectionLabel>
-        <Paper tone="paper" style={{ gap: space.md }}>
+        <Paper style={{ gap: space.md }}>
           <View style={styles.stats}>
             <Stat n={data.month.acts} label="acts of care" />
             <Stat n={data.month.joys} label="joys lived" />
@@ -86,7 +77,7 @@ export default function Journey() {
                 {moods.filter((m) => data.month.moods[m.value]).map((m) => (
                   <View key={m.value} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                     <View style={[styles.dot, { backgroundColor: m.color }]} />
-                    <Txt variant="caption" style={{ fontSize: 12 }}>{m.label} · {data.month.moods[m.value]}</Txt>
+                    <Txt variant="caption">{m.label} · {data.month.moods[m.value]}</Txt>
                   </View>
                 ))}
               </View>
@@ -105,11 +96,11 @@ export default function Journey() {
       {/* Milestones */}
       <View>
         <SectionLabel>{`Milestones · ${reached.length}`}</SectionLabel>
-        <Paper tone="sage" style={{ gap: space.md }}>
-          {reached.length === 0 && <Txt variant="caption">Your first milestone is one small kindness away.</Txt>}
+        <Paper style={{ gap: space.md }}>
+          {reached.length === 0 && <Txt variant="caption">Your first milestone is one small step away.</Txt>}
           {reached.map((m) => (
             <View key={m.key} style={styles.milestone}>
-              <View style={styles.seal}><Txt style={{ color: colors.ivory, fontSize: 13 }}>間</Txt></View>
+              <View style={styles.seal}><PeonyMark color={colors.ivory} size={18} /></View>
               <View style={{ flex: 1 }}>
                 <Txt variant="body" style={{ fontFamily: fonts.sansMedium }}>{m.title}</Txt>
                 <Txt variant="caption">{m.detail}</Txt>
@@ -132,18 +123,18 @@ export default function Journey() {
       <View>
         <SectionLabel>Your memories</SectionLabel>
         {data.memories.length === 0 ? (
-          <Paper tone="blush">
-            <Txt variant="hand" style={{ fontSize: 20 }}>When you complete something from the Joy Edit, it becomes a memory here.</Txt>
+          <Paper>
+            <Txt variant="hand">Finish something from the Joy Edit and it lands here, like a page in your photo album.</Txt>
           </Paper>
         ) : (
           <View style={styles.grid}>
             {data.memories.map((m) => (
               <View key={m.id} style={[styles.memory, { borderTopColor: joyCategoryOf(m.category).color }]}>
-                <Txt variant="caption" style={{ fontSize: 11 }}>
+                <Txt variant="caption">
                   {new Date(m.completed_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
                 </Txt>
-                <Txt variant="body" style={{ fontFamily: fonts.serifSemi, fontSize: 18, lineHeight: 22 }}>{m.title}</Txt>
-                {m.memory && <Txt variant="hand" style={{ fontSize: 17, lineHeight: 20 }} numberOfLines={4}>“{m.memory}”</Txt>}
+                <Txt variant="body" style={{ fontFamily: fonts.serifSemi }}>{m.title}</Txt>
+                {m.memory && <Txt style={{ fontFamily: fonts.hand, fontSize: 21, lineHeight: 24, color: colors.ink }} numberOfLines={4}>“{m.memory}”</Txt>}
               </View>
             ))}
           </View>
@@ -151,7 +142,7 @@ export default function Journey() {
       </View>
 
       {/* All-time */}
-      <Paper tone="cream">
+      <Paper>
         <Txt variant="label">Since you began</Txt>
         <Txt variant="body" style={{ marginTop: 6 }}>
           {data.totals.acts} acts of care · {data.totals.joys} joys lived · {data.totals.letters} letters · {data.totals.water} glasses of water

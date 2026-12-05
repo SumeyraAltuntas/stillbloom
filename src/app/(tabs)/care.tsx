@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
+import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Segment } from '@/components/form';
 import { EventSheet } from '@/components/EventSheet';
 import { EveryoneFirstSheet } from '@/components/EveryoneFirstSheet';
@@ -55,13 +56,13 @@ export default function Care() {
   if (error) {
     return (
       <Screen>
-        <Txt variant="title">Something went quiet.</Txt>
+        <Txt variant="title">Something went wrong.</Txt>
         <Txt variant="body">We could not open Care & Balance: {error}</Txt>
         <Button title="Try again" onPress={reload} />
       </Screen>
     );
   }
-  if (!data) return <Screen><Txt variant="hand" style={{ marginTop: 40 }}>Opening Care & Balance…</Txt></Screen>;
+  if (!data) return <Screen>{null}</Screen>;
 
   const current: Partial<Wellbeing> = { ...(data.todayWellbeing ?? {}), ...wb };
   const wbComplete = current.energy != null && current.stress != null && current.support != null;
@@ -82,7 +83,7 @@ export default function Care() {
     if (!wbComplete) return;
     await saveCheckin(db, 'wellbeing', current as Wellbeing);
     setWb({});
-    setKind('Checked in. Thank you for asking yourself.');
+    setKind('Checked in! Thanks for asking yourself.');
     reload();
   }
   async function quickBreak(minutes: number) {
@@ -91,7 +92,7 @@ export default function Care() {
     const e = new Date(s.getTime() + minutes * 60000);
     await saveEvent(db, { title: `${minutes}-minute break for me`, kind: 'rest', start: s, end: e, notes: '' });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setKind(`A ${minutes}-minute break is yours, starting in 5 minutes.`);
+    setKind(`${minutes} minutes, all yours, starting in 5. Enjoy!`);
     reload();
   }
 
@@ -103,11 +104,11 @@ export default function Care() {
           <Txt variant="display" accessibilityRole="header">Caring for you, too</Txt>
         </View>
 
-        <View style={styles.notice} accessibilityRole="text">
-          <Txt variant="caption" style={{ color: colors.charcoal }}>
-            Ma is a personal organizer, not a medical record or emergency service. Keep only what you need here. In an emergency, call 911.
-          </Txt>
-        </View>
+        <EditorialPhoto scene="care" />
+
+        <Txt variant="quote">
+          The love you give is beautiful. Here, some of it comes back to you.
+        </Txt>
 
         <Segment<Tab>
           options={[
@@ -126,12 +127,12 @@ export default function Care() {
             </Pressable>
 
             {/* Wellbeing check-in */}
-            <Paper tone="sage">
+            <Paper>
               <SectionLabel>{data.todayWellbeing && !wbDirty ? 'Today’s check-in' : 'How are you holding up?'}</SectionLabel>
               <View style={{ gap: space.lg }}>
-                <ScaleRow label="Energy" low="Empty" high="Full" value={current.energy ?? null} onChange={(v) => setWb({ ...wb, energy: v })} />
-                <ScaleRow label="Stress" low="Calm" high="Heavy" value={current.stress ?? null} onChange={(v) => setWb({ ...wb, stress: v })} />
-                <ScaleRow label="Feeling supported" low="Alone" high="Held" value={current.support ?? null} onChange={(v) => setWb({ ...wb, support: v })} />
+                <ScaleRow label="Energy" low="Low" high="Glowing" value={current.energy ?? null} onChange={(v) => setWb({ ...wb, energy: v })} />
+                <ScaleRow label="Stress" low="Breezy" high="Hectic" value={current.stress ?? null} onChange={(v) => setWb({ ...wb, stress: v })} />
+                <ScaleRow label="Feeling supported" low="Solo" high="Surrounded" value={current.support ?? null} onChange={(v) => setWb({ ...wb, support: v })} />
               </View>
               {wbDirty && <Button title="Save check-in" small onPress={saveWellbeing} disabled={!wbComplete} style={{ alignSelf: 'flex-start', marginTop: space.lg }} />}
               {data.todayWellbeing && !wbDirty && <WellbeingReply w={data.todayWellbeing} onBreak={() => quickBreak(15)} onSupport={() => setTab('support')} />}
@@ -140,33 +141,33 @@ export default function Care() {
             {/* Breaks & respite */}
             <View>
               <SectionLabel>Breaks & respite</SectionLabel>
-              <Paper tone="lavender">
+              <Paper>
                 <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
                   <Button title="15 min now" small onPress={() => quickBreak(15)} />
                   <Button title="30 min now" small kind="secondary" onPress={() => quickBreak(30)} />
                   <Button title="Plan respite" small kind="secondary" onPress={() => openEvent(['rest'], 'Respite time')} />
                 </View>
-                <EventList events={data.restEvents} empty="No breaks planned yet. You deserve one." onPress={editEvent} />
+                <EventList events={data.restEvents} empty="No breaks booked yet." onPress={editEvent} />
               </Paper>
             </View>
 
             {/* Own appointments */}
             <View>
               <SectionLabel action={<AddLink label="+ Add" onPress={() => openEvent(['selfcare'])} />}>Your own appointments</SectionLabel>
-              <Paper tone="paper">
+              <Paper>
                 <Txt variant="caption" style={{ marginBottom: space.sm }}>Your check-ups, therapy, haircut, the dentist. Your health commitments matter too.</Txt>
-                <EventList events={data.myEvents} empty="Nothing booked for you yet." onPress={editEvent} />
+                <EventList events={data.myEvents} empty="Nothing booked for you yet. A massage, maybe?" onPress={editEvent} />
               </Paper>
             </View>
 
             {/* Boundaries */}
             <View>
               <SectionLabel>My boundaries</SectionLabel>
-              <Paper tone="blush">
-                {data.boundaries.length === 0 && <Txt variant="caption" style={{ marginBottom: space.sm }}>Gentle reminders of what you protect. Tap an idea to keep it.</Txt>}
+              <Paper>
+                {data.boundaries.length === 0 && <Txt variant="caption" style={{ marginBottom: space.sm }}>Your personal house rules. Tap an idea to keep it.</Txt>}
                 {data.boundaries.map((b) => (
                   <View key={b.id} style={styles.boundary}>
-                    <Txt variant="hand" style={{ flex: 1, fontSize: 21 }}>{b.text}</Txt>
+                    <Txt variant="hand" style={{ flex: 1 }}>{b.text}</Txt>
                     <Pressable onPress={async () => { await deleteBoundary(db, b.id); reload(); }} accessibilityRole="button" accessibilityLabel={`Remove boundary: ${b.text}`} hitSlop={8}>
                       <Txt variant="caption">✕</Txt>
                     </Pressable>
@@ -201,26 +202,26 @@ export default function Care() {
             {/* Reflection + review */}
             <View style={{ flexDirection: 'row', gap: space.md }}>
               <Pressable style={{ flex: 1 }} onPress={() => setBurnout(true)} accessibilityRole="button">
-                <Paper tone="cream" style={{ flex: 1 }}>
-                  <Txt variant="heading">Warning signs</Txt>
+                <Paper style={{ flex: 1 }}>
+                  <Txt variant="heading">Energy check</Txt>
                   <Txt variant="caption" style={{ marginTop: 4 }}>
-                    {data.lastBurnout ? `Last reflected ${stamp(data.lastBurnout.day)}` : 'A gentle check for burnout signs'}
+                    {data.lastBurnout ? `Last reflected ${stamp(data.lastBurnout.day)}` : 'How full is your cup lately?'}
                   </Txt>
                 </Paper>
               </Pressable>
               <Pressable style={{ flex: 1 }} onPress={() => setReview(true)} accessibilityRole="button">
-                <Paper tone={reviewDue(data.lastReview) ? 'butter' : 'cream'} style={{ flex: 1 }}>
+                <Paper style={{ flex: 1 }}>
                   <Txt variant="heading">Weekly review</Txt>
                   <Txt variant="caption" style={{ marginTop: 4 }}>
-                    {reviewDue(data.lastReview) ? 'Ready when you are' : `Done ${stamp(data.lastReview!.day)}`}
+                    {reviewDue(data.lastReview) ? 'Celebrate your week' : `Done ${stamp(data.lastReview!.day)}`}
                   </Txt>
                 </Paper>
               </Pressable>
             </View>
             {data.lastReview && data.lastReview.data.need ? (
-              <Paper tone="paper">
+              <Paper>
                 <Txt variant="label">What you said you need this week</Txt>
-                <Txt variant="hand" style={{ fontSize: 21, marginTop: 6 }}>{data.lastReview.data.need}</Txt>
+                <Txt variant="hand" style={{ marginTop: 6 }}>{data.lastReview.data.need}</Txt>
               </Paper>
             ) : null}
           </>
@@ -234,8 +235,8 @@ export default function Care() {
               <SectionLabel action={<AddLink label="+ Add" onPress={() => setTaskDraft({ title: '', recipient: data.tasks[0]?.recipient ?? '', due: null })} />}>
                 Caregiving tasks
               </SectionLabel>
-              <Paper tone="paper" style={{ paddingVertical: space.sm }}>
-                {openTasks.length === 0 && <Txt variant="caption" style={{ paddingVertical: space.md }}>No open tasks. One less thing to hold.</Txt>}
+              <Paper style={{ paddingVertical: space.sm }}>
+                {openTasks.length === 0 && <Txt variant="caption" style={{ paddingVertical: space.md }}>All clear! Nothing on the list.</Txt>}
                 {openTasks.map((t) => (
                   <View key={t.id} style={styles.taskRow}>
                     <Pressable
@@ -258,7 +259,7 @@ export default function Care() {
                   <View style={styles.doneRow}>
                     <Txt variant="caption">{doneTasks.length} done</Txt>
                     <Pressable onPress={async () => { await clearDoneTasks(db); reload(); }} accessibilityRole="button" hitSlop={8}>
-                      <Txt variant="caption" style={{ textDecorationLine: 'underline' }}>Clear done</Txt>
+                      <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Clear done</Txt>
                     </Pressable>
                   </View>
                 )}
@@ -268,7 +269,7 @@ export default function Care() {
             {/* Caregiving appointments */}
             <View>
               <SectionLabel action={<AddLink label="+ Add" onPress={() => openEvent(['caregiving'])} />}>Caregiving appointments</SectionLabel>
-              <Paper tone="sage">
+              <Paper>
                 <EventList events={data.careEvents} empty="No caregiving appointments coming up." onPress={editEvent} />
               </Paper>
             </View>
@@ -280,9 +281,9 @@ export default function Care() {
               >
                 Private caregiving journal
               </SectionLabel>
-              <Paper tone="cream">
+              <Paper>
                 {data.journal.length === 0 ? (
-                  <Txt variant="caption">A private place for the hard days and the tender ones. Only you can read it.</Txt>
+                  <Txt variant="caption">Your private space for the big days, the funny moments and everything in between.</Txt>
                 ) : (
                   data.journal.map((j) => (
                     <Pressable key={j.id} onPress={() => router.push({ pathname: '/letter/[id]', params: { id: String(j.id) } })} accessibilityRole="button" style={{ paddingVertical: 8 }}>
@@ -298,14 +299,14 @@ export default function Care() {
 
         {tab === 'support' && (
           <>
-            <Txt variant="caption">The people who can help, and who can step in so you can rest.</Txt>
+            <Txt variant="caption">Your crew: the people who cheer you on and step in so you can have a day off.</Txt>
             <View>
               <SectionLabel action={<AddLink label="+ Add" onPress={() => setContactDraft({ name: '', role: '', phone: '', isBackup: true, notes: '' })} />}>
                 Backup caregivers
               </SectionLabel>
-              <Paper tone="sage">
+              <Paper>
                 {backups.length === 0 ? (
-                  <Txt variant="caption">Who could step in if you needed a day off, or got sick? Even one name helps.</Txt>
+                  <Txt variant="caption">Who could step in so you can enjoy a day off? Even one name is a win.</Txt>
                 ) : (
                   backups.map((c) => <ContactRow key={c.id} c={c} onEdit={() => setContactDraft(toContactDraft(c))} />)
                 )}
@@ -315,18 +316,18 @@ export default function Care() {
               <SectionLabel action={<AddLink label="+ Add" onPress={() => setContactDraft({ name: '', role: '', phone: '', isBackup: false, notes: '' })} />}>
                 Support network
               </SectionLabel>
-              <Paper tone="paper">
+              <Paper>
                 {data.contacts.filter((c) => !c.is_backup).length === 0 ? (
-                  <Txt variant="caption">Friends, family, neighbors, your doctor, a support group. People who are good for you.</Txt>
+                  <Txt variant="caption">Friends, family, neighbors, your doctor, your group chat. Your favorite people.</Txt>
                 ) : (
                   data.contacts.filter((c) => !c.is_backup).map((c) => <ContactRow key={c.id} c={c} onEdit={() => setContactDraft(toContactDraft(c))} />)
                 )}
               </Paper>
             </View>
-            <Paper tone="blush">
-              <Txt variant="label" style={{ color: colors.charcoal }}>If things feel like too much</Txt>
+            <Paper>
+              <Txt variant="label" style={{ color: colors.charcoal }}>You deserve support too</Txt>
               <Txt variant="body" style={{ marginTop: 6 }}>
-                Talking to your doctor or a counselor can really help. In the US, you can call or text 988 any time if you are in crisis.
+                Leaning on others is a strength. A friend, your doctor, a counselor or a caregiver group can make the load feel lighter, and remind you that you are not alone.
               </Txt>
             </Paper>
           </>
@@ -357,7 +358,7 @@ export default function Care() {
       <BurnoutSheet visible={burnout} onSave={async (count) => { await saveCheckin(db, 'burnout', { count }); reload(); }} onClose={() => setBurnout(false)} />
       <ReviewSheet
         visible={review}
-        onSave={async (r) => { await saveCheckin(db, 'weekly_review', r); setReview(false); setKind('Review saved. Be kind to yourself this week.'); reload(); }}
+        onSave={async (r) => { await saveCheckin(db, 'weekly_review', r); setReview(false); setKind('Review saved. Here’s to a lovely week ahead.'); reload(); }}
         onClose={() => setReview(false)}
       />
       <EveryoneFirstSheet
@@ -377,18 +378,18 @@ function WellbeingReply({ w, onBreak, onSupport }: { w: Wellbeing; onBreak: () =
   const alone = w.support <= 2;
   return (
     <View style={{ marginTop: space.lg, gap: space.sm }}>
-      <Txt variant="hand" style={{ fontSize: 20, color: colors.forest }}>
+      <Txt variant="hand" style={{ color: colors.forest }}>
         {low && alone
-          ? 'That sounds like a lot to carry alone. Could someone take something off your plate today?'
+          ? 'A full plate. Lean on your people, and take 15 minutes just for you.'
           : low
-            ? 'Your tank is running low. A short break would be a kindness right now.'
+            ? 'Your energy is low. A 15-minute break would help.'
             : alone
-              ? 'You don’t have to do this alone. Who could you reach out to?'
-              : 'You are holding steady. Keep a little of today’s energy for yourself.'}
+              ? 'Who would love to hear from you today?'
+              : 'You’re holding steady. Keep a little of that energy for yourself.'}
       </Txt>
       <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
-        {low && <Button title="Take 15 minutes" small onPress={onBreak} />}
-        {alone && <Button title="My support people" small kind="secondary" onPress={onSupport} />}
+        {low && <Button title="Take 15 for me" small onPress={onBreak} />}
+        {alone && <Button title="My people" small kind="secondary" onPress={onSupport} />}
       </View>
     </View>
   );
@@ -442,7 +443,6 @@ function AddLink({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  notice: { backgroundColor: colors.cream, borderRadius: radius.md, padding: space.md },
   everyone: { backgroundColor: colors.forest, borderRadius: radius.pill, paddingVertical: 15, alignItems: 'center', paddingHorizontal: space.lg },
   boundary: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 6 },
   idea: { borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 8 },

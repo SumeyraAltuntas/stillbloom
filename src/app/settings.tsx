@@ -3,12 +3,13 @@ import { Linking, Share, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { BackHeader, Button, Screen, SectionLabel, Txt } from '@/components/ui';
+import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
 import { Chips, ErrorText, Field, Segment, Toggle } from '@/components/form';
 import { getSetting, setSetting } from '@/db/home';
 import { eraseAll, exportAll } from '@/db/account';
 import { askPermission, defaultPrefs, loadPrefs, permissionStatus, rescheduleAll, savePrefs, type ReminderPrefs } from '@/lib/reminders';
+import { BRAND } from '@/content/brand';
 import { colors, fonts, radius, space } from '@/theme';
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -44,7 +45,7 @@ export default function Settings() {
       const ok = await askPermission();
       setPerm(ok ? 'granted' : await permissionStatus());
       if (!ok) {
-        setMessage('Notifications are turned off for Ma in your iPhone settings, so reminders can’t appear yet.');
+        setMessage(`Notifications are turned off for ${BRAND.name} in your iPhone settings, so reminders can’t appear yet.`);
         return;
       }
     }
@@ -63,7 +64,7 @@ export default function Settings() {
 
   async function doExport() {
     const json = await exportAll(db);
-    await Share.share({ message: json, title: 'Ma export' });
+    await Share.share({ message: json, title: `${BRAND.name} export` });
   }
 
   async function doErase() {
@@ -75,11 +76,10 @@ export default function Settings() {
   }
 
   return (
-    <Screen>
-      <BackHeader title="Settings" eyebrow="Ma 間" onBack={() => router.back()} />
+    <Screen header>
 
       {/* Name */}
-      <Paper tone="paper">
+      <Paper>
         <Field label="Your name" value={name} onChangeText={(t) => { setName(t); setNameSaved(false); }} maxLength={40} onSubmitEditing={saveName} returnKeyType="done" />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md }}>
           <Button title="Save" small onPress={saveName} disabled={!name.trim()} />
@@ -90,13 +90,13 @@ export default function Settings() {
       {/* Reminders */}
       <View>
         <SectionLabel>Gentle reminders</SectionLabel>
-        <Paper tone="sage" style={{ gap: space.md }}>
+        <Paper style={{ gap: space.md }}>
           <Txt variant="caption" style={{ color: colors.charcoal }}>
-            All off by default. Ma only asks for notification permission when you turn one on, and reminders are scheduled on this phone only.
+            All off by default. {BRAND.name} only asks for notification permission when you turn one on, and reminders are scheduled on this phone only.
           </Txt>
           {perm === 'denied' && (
             <View style={styles.warn}>
-              <Txt variant="caption" style={{ color: colors.charcoal }}>Notifications are off for Ma in iPhone Settings.</Txt>
+              <Txt variant="caption" style={{ color: colors.charcoal }}>Notifications are off for {BRAND.name} in iPhone Settings.</Txt>
               <Button title="Open iPhone Settings" small kind="secondary" onPress={() => Linking.openSettings()} style={{ alignSelf: 'flex-start' }} />
             </View>
           )}
@@ -149,10 +149,10 @@ export default function Settings() {
       {/* Privacy */}
       <View>
         <SectionLabel>Privacy</SectionLabel>
-        <Paper tone="cream" style={{ gap: space.sm }}>
-          <Txt variant="body">Everything in Ma is stored only on this iPhone. There is no account, no cloud sync and no analytics.</Txt>
+        <Paper style={{ gap: space.sm }}>
+          <Txt variant="body">Everything in {BRAND.name} is stored only on this iPhone. There is no account, no cloud sync and no analytics.</Txt>
           <Txt variant="caption">
-            Ma is a personal companion. It is not a medical record, does not give medical advice, and is not an emergency service. In an emergency, call 911. In crisis, call or text 988.
+            {BRAND.name} is a gentle companion for everyday care. It isn’t a medical record or medical advice, and it isn’t built for urgent situations: for those, call 911, or call or text 988 to talk with someone.
           </Txt>
         </Paper>
       </View>
@@ -160,13 +160,13 @@ export default function Settings() {
       {/* Data */}
       <View>
         <SectionLabel>Your data</SectionLabel>
-        <Paper tone="paper" style={{ gap: space.md }}>
+        <Paper style={{ gap: space.md }}>
           <Txt variant="caption">Export everything as text (JSON) you can save to Files, Notes or send to yourself.</Txt>
           <Button title="Export my data" kind="secondary" onPress={doExport} />
         </Paper>
       </View>
 
-      <Paper tone="blush" style={{ gap: space.md }}>
+      <Paper style={{ gap: space.md }}>
         <Txt variant="heading">Erase everything</Txt>
         <Txt variant="caption" style={{ color: colors.charcoal }}>
           This permanently deletes all rituals, moods, joys, letters, caregiving records, contacts and reminders from this phone. It cannot be undone. Consider exporting first.
@@ -183,7 +183,7 @@ export default function Settings() {
         <Button title="Erase all my data" onPress={doErase} disabled={confirmText.trim() !== 'ERASE' || erasing} style={{ backgroundColor: '#8A5A5C' }} />
       </Paper>
 
-      <Txt variant="caption" style={{ textAlign: 'center', marginTop: space.lg }}>Ma 間 · The art of making room for yourself.</Txt>
+      <Txt variant="caption" style={{ textAlign: 'center', marginTop: space.lg }}>{BRAND.name} · {BRAND.tagline}</Txt>
     </Screen>
   );
 }

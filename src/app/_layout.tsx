@@ -14,7 +14,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-goog
 import { Caveat_500Medium, Caveat_700Bold } from '@expo-google-fonts/caveat';
 import { migrateDbIfNeeded } from '@/db/migrate';
 import { rescheduleAll } from '@/lib/reminders';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -38,6 +38,19 @@ function ReminderSync() {
   return null;
 }
 
+/** The native iOS navigation bar: large serif title, swipe back, no hairline. */
+const nativeHeader = {
+  headerShown: true,
+  headerLargeTitle: true,
+  headerStyle: { backgroundColor: colors.ivory },
+  headerLargeTitleStyle: { fontFamily: fonts.serif, color: colors.charcoal },
+  headerTitleStyle: { fontFamily: fonts.sansSemi, color: colors.charcoal },
+  headerTintColor: colors.forest,
+  headerShadowVisible: false,
+  headerLargeTitleShadowVisible: false,
+  headerBackButtonDisplayMode: 'minimal' as const,
+};
+
 export default function RootLayout() {
   const [loaded] = useFonts({
     CormorantGaramond_500Medium,
@@ -59,6 +72,10 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ivory } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="calendar" options={{ ...nativeHeader, title: 'Calendar' }} />
+        <Stack.Screen name="journey" options={{ ...nativeHeader, title: 'Your Journey' }} />
+        <Stack.Screen name="settings" options={{ ...nativeHeader, title: 'Settings' }} />
+        <Stack.Screen name="letter/[id]" options={{ ...nativeHeader, headerLargeTitle: false, title: '' }} />
       </Stack>
     </SQLiteProvider>
   );
