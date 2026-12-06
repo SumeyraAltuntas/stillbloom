@@ -11,6 +11,7 @@ import { Chips, ErrorText, Field, Segment, Toggle } from '@/components/form';
 import { clearSetting, getSetting, setSetting } from '@/db/home';
 import { eraseAll } from '@/db/account';
 import { BackupError, restoreBackup, saveBackup } from '@/lib/backup';
+import { canLock, lockMethodName, saveAppLock, useAppLockEnabled, verifyOwner } from '@/lib/appLock';
 import { askPermission, defaultPrefs, loadPrefs, permissionStatus, rescheduleAll, savePrefs, type ReminderPrefs } from '@/lib/reminders';
 import { BRAND } from '@/content/brand';
 import { colors, fonts, radius, space } from '@/theme';
@@ -25,6 +26,11 @@ function timeDate(h: number, m: number) {
 
 export default function Settings() {
   const kindNote = useKindNote();
+  const lockOn = useAppLockEnabled();
+  const [lockName, setLockName] = useState('Face ID');
+  useEffect(() => {
+    lockMethodName().then(setLockName).catch(() => {});
+  }, []);
   const db = useSQLiteContext();
   const [name, setName] = useState('');
   const [nameSaved, setNameSaved] = useState(false);
@@ -75,6 +81,20 @@ export default function Settings() {
     }
   }
 
+  async function toggleLock(on: boolean) {
+    if (on && !(await canLock())) {
+      kindNote.show('Set up Face ID or a passcode in iPhone Settings first.');
+      return;
+    }
+    // Confirm it's really you, both to turn it on and to turn it off.
+    if (!(await verifyOwner(on ? 'Turn on app lock' : 'Turn off app lock'))) return;
+    try {
+      await saveAppLock(db, on);
+    } catch {
+      kindNote.show('That didn’t save. Please try again.');
+    }
+  }
+
   async function doBackup() {
     try {
       await saveBackup(db);
@@ -105,7 +125,7 @@ export default function Settings() {
       return;
     }
     // Everything is erased. Clear reminders too, both upcoming and already delivered.
-    await Promise.allSettled([rescheduleAll(db), Notifications.dismissAllNotificationsAsync()]);
+    await Promise.allSettled([rescheduleAll(db), Notifications.dismissAllNotificationsAsync(), saveAppLock(db, false)]);
     router.dismissAll();
     router.replace('/welcome');
   }
@@ -185,6 +205,12 @@ export default function Settings() {
       <View>
         <SectionLabel>Privacy</SectionLabel>
         <Paper style={{ gap: space.sm }}>
+          <Toggle
+            label={`Lock with ${lockName}`}
+            hint="Asks when you open the app, and after a minute away. Also hides your entries in the app switcher."
+            value={lockOn === true}
+            onChange={toggleLock}
+          />
           <Txt variant="body">Everything in {BRAND.name} is stored on your iPhone. There is no account, no tracking and no analytics, and nothing is ever sent to us. If iCloud Backup is on, your entries are included in your iPhone’s backup, so they come with you to a new phone.</Txt>
           <Txt variant="caption">
             {BRAND.name} is a gentle companion for everyday care. It isn’t a medical record or medical advice, and it isn’t meant for emergencies. If you ever need urgent help, please contact your local emergency services.

@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { currentPeriod, greeting } from '@/lib/dates';
-import { useIntroDone } from '@/lib/launch';
+import { useWelcomeReady } from '@/lib/launch';
 import { colors, fonts, space } from '@/theme';
 import { Wordmark } from './Wordmark';
 import { Button, Txt } from './ui';
@@ -40,7 +40,7 @@ export function BreathingWelcome({ name, onDone }: { name: string | null; onDone
   const [phase, setPhase] = useState<'in' | 'out' | 'ready'>('in');
   const [still, setStill] = useState(false);
   const stopped = useRef(false);
-  const introDone = useIntroDone(); // begin after the opening sunrise
+  const introDone = useWelcomeReady(); // begin after the opening sunrise (and unlocking)
 
   useEffect(() => {
     if (!introDone) return;

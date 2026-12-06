@@ -40,7 +40,13 @@
           "backgroundColor": "#F7F5F0"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Stillbloom uses Face ID to keep your entries private."
+        }
+      ]
     ],
     "scheme": "stillbloom"
   }

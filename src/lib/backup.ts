@@ -5,6 +5,7 @@ import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 import { BRAND } from '@/content/brand';
 import { BackupError, exportAll, parseBackup, restoreAll, type Backup } from '@/db/account';
+import { loadAppLock } from '@/lib/appLock';
 import { rescheduleAll } from '@/lib/reminders';
 
 /** A small promise wrapper around a two-button iOS alert. */
@@ -80,7 +81,8 @@ export async function restoreBackup(db: SQLiteDatabase): Promise<boolean> {
   } catch {
     throw new BackupError('The backup couldn’t be restored, so nothing was changed.');
   }
-  await rescheduleAll(db).catch(() => {});
+  // Reminders and app lock follow the restored settings.
+  await Promise.allSettled([rescheduleAll(db), loadAppLock(db)]);
   return true;
 }
 

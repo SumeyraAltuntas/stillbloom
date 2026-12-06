@@ -13,6 +13,7 @@ import {
 } from '@expo-google-fonts/cormorant-garamond';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { Caveat_500Medium, Caveat_700Bold } from '@expo-google-fonts/caveat';
+import { AppLock } from '@/components/AppLock';
 import { KindNoteProvider } from '@/components/KindNote';
 import { LaunchIntro } from '@/components/LaunchIntro';
 import { migrateDbIfNeeded } from '@/db/migrate';
@@ -92,6 +93,7 @@ export default function RootLayout() {
         <Stack.Screen name="letter/[id]" options={{ ...nativeHeader, headerLargeTitle: false, title: '' }} />
       </Stack>
       <LaunchIntro />
+      <AppLock />
       </KindNoteProvider>
     </SQLiteProvider>
   );
