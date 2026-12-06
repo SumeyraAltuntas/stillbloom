@@ -76,8 +76,12 @@ export default function LetterScreen() {
 
   async function remove() {
     if (d.id == null) return;
-    await deleteLetter(db, d.id);
-    router.back();
+    try {
+      await deleteLetter(db, d.id);
+      router.back();
+    } catch {
+      setError('That did not delete. Please try again.');
+    }
   }
 
   if (lib) return <LibraryRead lib={lib} />;

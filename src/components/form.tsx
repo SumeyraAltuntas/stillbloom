@@ -235,7 +235,7 @@ export function DateTimeField({
         )}
         {optional && (
           <Pressable onPress={() => onChange(null)} accessibilityRole="button" accessibilityLabel="Clear date" hitSlop={8}>
-            <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Clear</Txt>
+            <Txt variant="link">Clear</Txt>
           </Pressable>
         )}
       </View>

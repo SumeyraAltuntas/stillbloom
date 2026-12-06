@@ -19,7 +19,7 @@ type Envelope = { id: string; topic: string; mine: boolean };
 export default function Letters() {
   const [kind, setKind] = useState<LetterKind | null>(null);
   const [q, setQ] = useState('');
-  const { db, data, error, reload } = useLoad(async (db) => {
+  const { data, error, reload, act } = useLoad(async (db) => {
     const [list, ownOpenWhen, ownAffirmations, favorites] = await Promise.all([
       listLetters(db, { kind, q }),
       listLetters(db, { kind: 'open_when' }),
@@ -57,8 +57,7 @@ export default function Letters() {
 
   async function onFav(id: string) {
     Haptics.selectionAsync();
-    await toggleFavorite(db, id);
-    reload();
+    await act((db) => toggleFavorite(db, id));
   }
 
   return (
@@ -96,7 +95,7 @@ export default function Letters() {
         <SectionLabel
           action={
             <Pressable onPress={() => { setFavOnly((f) => !f); setAffIndex(0); }} accessibilityRole="button" accessibilityState={{ selected: favOnly }} hitSlop={8}>
-              <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>
+              <Txt variant="link">
                 {favOnly ? 'Show all' : `Favorites${favs.length ? ` (${favs.length})` : ''}`}
               </Txt>
             </Pressable>
@@ -155,7 +154,7 @@ export default function Letters() {
         <SectionLabel
           action={
             <Pressable onPress={() => setPromptShift((n) => n + 1)} accessibilityRole="button" accessibilityLabel="Another prompt" hitSlop={8}>
-              <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Another</Txt>
+              <Txt variant="link">Another</Txt>
             </Pressable>
           }
         >
@@ -249,6 +248,14 @@ function EntryCard({ l }: { l: Letter }) {
   );
 }
 
+const ENV_W = 160;
+
+function topicSize(topic: string) {
+  const n = topic.length;
+  const size = n <= 12 ? 22 : n <= 22 ? 19 : 17;
+  return { fontSize: size, lineHeight: Math.round(size * 1.1) };
+}
+
 function EnvelopeCard({ e }: { e: Envelope }) {
   return (
     <Pressable
@@ -257,8 +264,8 @@ function EnvelopeCard({ e }: { e: Envelope }) {
       accessibilityLabel={`Open when ${e.topic}${e.mine ? ', written by you' : ''}`}
       style={({ pressed }) => [styles.envelope, pressed && { transform: [{ scale: 0.97 }] }]}
     >
-      <Svg width={150} height={44} viewBox="0 0 150 44" style={{ position: 'absolute', top: 0, left: 0 }}>
-        <Path d="M0 0 L75 40 L150 0" stroke={colors.taupe} strokeWidth={1} fill="none" />
+      <Svg width={ENV_W} height={40} viewBox={`0 0 ${ENV_W} 40`} style={{ position: 'absolute', top: 0, left: 0 }}>
+        <Path d={`M0 0 L${ENV_W / 2} 36 L${ENV_W} 0`} stroke={colors.taupe} strokeWidth={1} fill="none" />
       </Svg>
       <View style={[styles.seal, e.mine && { backgroundColor: colors.forest }]}>
         <StarMark color={colors.ivory} size={13} />
@@ -269,7 +276,8 @@ function EnvelopeCard({ e }: { e: Envelope }) {
         </View>
       )}
       {/* The section title already says "Open when…", so each envelope shows just its moment. */}
-      <Txt style={styles.topic} numberOfLines={3} adjustsFontSizeToFit minimumFontScale={0.8}>
+      {/* No auto-shrink: iOS can draw nothing when it can't fit. Pick a size by length instead. */}
+      <Txt style={[styles.topic, topicSize(e.topic)]} numberOfLines={3}>
         {e.topic.charAt(0).toUpperCase() + e.topic.slice(1)}
       </Txt>
     </Pressable>
@@ -326,25 +334,25 @@ const styles = StyleSheet.create({
     backgroundColor: colors.paper,
   },
   envelope: {
-    width: 150,
-    height: 132,
+    width: ENV_W,
+    height: 148,
     backgroundColor: '#F4EFDF',
     borderRadius: radius.sm,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.taupe,
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
     paddingHorizontal: space.md,
-    paddingTop: 62, // keeps the words clear of the flap and seal
-    paddingBottom: space.md,
+    paddingTop: 58, // keeps the words clear of the flap and seal
+    paddingBottom: space.sm,
     overflow: 'hidden',
   },
-  topic: { fontFamily: fonts.handBold, fontSize: 21, lineHeight: 23, textAlign: 'center', color: colors.ink },
+  topic: { fontFamily: fonts.handBold, textAlign: 'center', color: colors.ink, width: '100%' },
   mineTag: { position: 'absolute', top: 6, right: 6, backgroundColor: colors.paper, borderRadius: radius.pill, paddingHorizontal: 6, paddingVertical: 2 },
   envelopeAdd: { backgroundColor: colors.paper, borderStyle: 'dashed', borderColor: colors.forest, justifyContent: 'center', gap: 4, paddingTop: space.md }, // no flap, so no extra top room
   seal: {
     position: 'absolute',
-    top: 28,
+    top: 23,
     width: 26,
     height: 26,
     borderRadius: 13,

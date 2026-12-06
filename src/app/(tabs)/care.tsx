@@ -1,14 +1,14 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
+import { Button, LoadFailed, Screen, SectionLabel, TextLink, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
 import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Segment } from '@/components/form';
 import { EventSheet } from '@/components/EventSheet';
 import { EveryoneFirstSheet } from '@/components/EveryoneFirstSheet';
-import { KindNote } from '@/components/KindNote';
+import { useKindNote } from '@/components/KindNote';
 import { BurnoutSheet, ContactSheet, ReviewSheet, ScaleRow, TaskSheet } from '@/components/CareSheets';
 import { useLoad } from '@/lib/useLoad';
 import { eventWhen } from '@/lib/dates';
@@ -39,7 +39,8 @@ import { colors, fonts, radius, space } from '@/theme';
 type Tab = 'me' | 'caring' | 'support';
 
 export default function Care() {
-  const { db, data, error, reload } = useLoad(loadCare);
+  const { data, error, reload, act } = useLoad(loadCare);
+  const kindNote = useKindNote();
   const [tab, setTab] = useState<Tab>('me');
   const [wb, setWb] = useState<Partial<Wellbeing>>({});
   const [eventDraft, setEventDraft] = useState<EventDraft | null>(null);
@@ -50,18 +51,8 @@ export default function Care() {
   const [review, setReview] = useState(false);
   const [everyone, setEveryone] = useState(false);
   const [boundaryText, setBoundaryText] = useState('');
-  const [kind, setKind] = useState<string | null>(null);
-  const clearKind = useCallback(() => setKind(null), []);
 
-  if (error) {
-    return (
-      <Screen>
-        <Txt variant="title">Something went wrong.</Txt>
-        <Txt variant="body">We could not open Care & Balance: {error}</Txt>
-        <Button title="Try again" onPress={reload} />
-      </Screen>
-    );
-  }
+  if (error) return <LoadFailed what="Care & Balance" error={error} onRetry={reload} />;
   if (!data) return <Screen>{null}</Screen>;
 
   const current: Partial<Wellbeing> = { ...(data.todayWellbeing ?? {}), ...wb };
@@ -70,6 +61,7 @@ export default function Care() {
   const openTasks = data.tasks.filter((t) => !t.done);
   const doneTasks = data.tasks.filter((t) => t.done);
   const backups = data.contacts.filter((c) => c.is_backup);
+  const network = data.contacts.filter((c) => !c.is_backup);
 
   function openEvent(kinds: EventKind[], title = '', start?: Date) {
     setEventKinds(kinds);
@@ -81,19 +73,24 @@ export default function Care() {
   }
   async function saveWellbeing() {
     if (!wbComplete) return;
-    await saveCheckin(db, 'wellbeing', current as Wellbeing);
-    setWb({});
-    setKind('Checked in! Thanks for asking yourself.');
-    reload();
+    const checkin = current as Wellbeing;
+    if (await act((db) => saveCheckin(db, 'wellbeing', checkin))) {
+      setWb({});
+      kindNote.show('Checked in! Thanks for asking yourself.');
+    }
+  }
+  async function addBoundaryText(text: string) {
+    if (!text.trim()) return;
+    if (await act((db) => addBoundary(db, text))) setBoundaryText('');
   }
   async function quickBreak(minutes: number) {
     const s = new Date();
     s.setMinutes(s.getMinutes() + 5, 0, 0);
     const e = new Date(s.getTime() + minutes * 60000);
-    await saveEvent(db, { title: `${minutes}-minute break for me`, kind: 'rest', start: s, end: e, notes: '' });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    setKind(`${minutes} minutes, all yours, starting in 5. Enjoy!`);
-    reload();
+    if (await act((db) => saveEvent(db, { title: `${minutes}-minute break for me`, kind: 'rest', start: s, end: e, notes: '' }))) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      kindNote.show(`${minutes} minutes, all yours, starting in 5. Enjoy!`);
+    }
   }
 
   return (
@@ -153,7 +150,7 @@ export default function Care() {
 
             {/* Own appointments */}
             <View>
-              <SectionLabel action={<AddLink label="+ Add" onPress={() => openEvent(['selfcare'])} />}>Your own appointments</SectionLabel>
+              <SectionLabel action={<TextLink label="+ Add" onPress={() => openEvent(['selfcare'])} />}>Your own appointments</SectionLabel>
               <Paper>
                 <Txt variant="caption" style={{ marginBottom: space.sm }}>Your check-ups, therapy, haircut, the dentist. Your health commitments matter too.</Txt>
                 <EventList events={data.myEvents} empty="Nothing booked for you yet. A massage, maybe?" onPress={editEvent} />
@@ -168,7 +165,7 @@ export default function Care() {
                 {data.boundaries.map((b) => (
                   <View key={b.id} style={styles.boundary}>
                     <Txt variant="hand" style={{ flex: 1 }}>{b.text}</Txt>
-                    <Pressable onPress={async () => { await deleteBoundary(db, b.id); reload(); }} accessibilityRole="button" accessibilityLabel={`Remove boundary: ${b.text}`} hitSlop={8}>
+                    <Pressable onPress={() => act((db) => deleteBoundary(db, b.id))} accessibilityRole="button" accessibilityLabel={`Remove boundary: ${b.text}`} hitSlop={8}>
                       <Txt variant="caption">✕</Txt>
                     </Pressable>
                   </View>
@@ -176,7 +173,7 @@ export default function Care() {
                 {data.boundaries.length < 3 && (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginVertical: space.sm }}>
                     {boundaryIdeas.filter((i) => !data.boundaries.some((b) => b.text === i)).slice(0, 4).map((idea) => (
-                      <Pressable key={idea} onPress={async () => { await addBoundary(db, idea); reload(); }} accessibilityRole="button" accessibilityLabel={`Add boundary: ${idea}`} style={styles.idea}>
+                      <Pressable key={idea} onPress={() => act((db) => addBoundary(db, idea))} accessibilityRole="button" accessibilityLabel={`Add boundary: ${idea}`} style={styles.idea}>
                         <Txt variant="caption" style={{ color: colors.charcoal }}>+ {idea}</Txt>
                       </Pressable>
                     ))}
@@ -191,10 +188,10 @@ export default function Care() {
                     style={styles.inlineInput}
                     maxLength={140}
                     accessibilityLabel="New boundary"
-                    onSubmitEditing={async () => { if (boundaryText.trim()) { await addBoundary(db, boundaryText); setBoundaryText(''); reload(); } }}
+                    onSubmitEditing={() => addBoundaryText(boundaryText)}
                     returnKeyType="done"
                   />
-                  <Button title="Add" small disabled={!boundaryText.trim()} onPress={async () => { await addBoundary(db, boundaryText); setBoundaryText(''); reload(); }} />
+                  <Button title="Add" small disabled={!boundaryText.trim()} onPress={() => addBoundaryText(boundaryText)} />
                 </View>
               </Paper>
             </View>
@@ -232,7 +229,7 @@ export default function Care() {
             <Txt variant="caption">For the person you care for. Kept separate from your own wellbeing.</Txt>
             {/* Tasks */}
             <View>
-              <SectionLabel action={<AddLink label="+ Add" onPress={() => setTaskDraft({ title: '', recipient: data.tasks[0]?.recipient ?? '', due: null })} />}>
+              <SectionLabel action={<TextLink label="+ Add" onPress={() => setTaskDraft({ title: '', recipient: data.tasks[0]?.recipient ?? '', due: null })} />}>
                 Caregiving tasks
               </SectionLabel>
               <Paper style={{ paddingVertical: space.sm }}>
@@ -240,7 +237,7 @@ export default function Care() {
                 {openTasks.map((t) => (
                   <View key={t.id} style={styles.taskRow}>
                     <Pressable
-                      onPress={async () => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); await toggleTask(db, t.id, true); reload(); }}
+                      onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); act((db) => toggleTask(db, t.id, true)); }}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: false }}
                       accessibilityLabel={`Mark done: ${t.title}`}
@@ -258,9 +255,7 @@ export default function Care() {
                 {doneTasks.length > 0 && (
                   <View style={styles.doneRow}>
                     <Txt variant="caption">{doneTasks.length} done</Txt>
-                    <Pressable onPress={async () => { await clearDoneTasks(db); reload(); }} accessibilityRole="button" hitSlop={8}>
-                      <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Clear done</Txt>
-                    </Pressable>
+                    <TextLink label="Clear done" onPress={() => act(clearDoneTasks)} />
                   </View>
                 )}
               </Paper>
@@ -268,7 +263,7 @@ export default function Care() {
 
             {/* Caregiving appointments */}
             <View>
-              <SectionLabel action={<AddLink label="+ Add" onPress={() => openEvent(['caregiving'])} />}>Caregiving appointments</SectionLabel>
+              <SectionLabel action={<TextLink label="+ Add" onPress={() => openEvent(['caregiving'])} />}>Caregiving appointments</SectionLabel>
               <Paper>
                 <EventList events={data.careEvents} empty="No caregiving appointments coming up." onPress={editEvent} />
               </Paper>
@@ -277,7 +272,7 @@ export default function Care() {
             {/* Care journal */}
             <View>
               <SectionLabel
-                action={<AddLink label="+ Write" onPress={() => router.push({ pathname: '/letter/[id]', params: { id: 'new', kind: 'care_journal' } })} />}
+                action={<TextLink label="+ Write" onPress={() => router.push({ pathname: '/letter/[id]', params: { id: 'new', kind: 'care_journal' } })} />}
               >
                 Private caregiving journal
               </SectionLabel>
@@ -301,7 +296,7 @@ export default function Care() {
           <>
             <Txt variant="caption">Your crew: the people who cheer you on and step in so you can have a day off.</Txt>
             <View>
-              <SectionLabel action={<AddLink label="+ Add" onPress={() => setContactDraft({ name: '', role: '', phone: '', isBackup: true, notes: '' })} />}>
+              <SectionLabel action={<TextLink label="+ Add" onPress={() => setContactDraft({ name: '', role: '', phone: '', isBackup: true, notes: '' })} />}>
                 Backup caregivers
               </SectionLabel>
               <Paper>
@@ -313,14 +308,14 @@ export default function Care() {
               </Paper>
             </View>
             <View>
-              <SectionLabel action={<AddLink label="+ Add" onPress={() => setContactDraft({ name: '', role: '', phone: '', isBackup: false, notes: '' })} />}>
+              <SectionLabel action={<TextLink label="+ Add" onPress={() => setContactDraft({ name: '', role: '', phone: '', isBackup: false, notes: '' })} />}>
                 Support network
               </SectionLabel>
               <Paper>
-                {data.contacts.filter((c) => !c.is_backup).length === 0 ? (
+                {network.length === 0 ? (
                   <Txt variant="caption">Friends, family, neighbors, your doctor, your group chat. Your favorite people.</Txt>
                 ) : (
-                  data.contacts.filter((c) => !c.is_backup).map((c) => <ContactRow key={c.id} c={c} onEdit={() => setContactDraft(toContactDraft(c))} />)
+                  network.map((c) => <ContactRow key={c.id} c={c} onEdit={() => setContactDraft(toContactDraft(c))} />)
                 )}
               </Paper>
             </View>
@@ -334,36 +329,34 @@ export default function Care() {
         )}
       </Screen>
 
-      <KindNote text={kind} onDone={clearKind} />
-
       <EventSheet
         draft={eventDraft}
         kinds={eventKinds}
-        onSave={async (d) => { await saveEvent(db, d); setEventDraft(null); reload(); }}
-        onDelete={async (id) => { await deleteEvent(db, id); setEventDraft(null); reload(); }}
+        onSave={async (d) => { if (await act((db) => saveEvent(db, d))) setEventDraft(null); }}
+        onDelete={async (id) => { if (await act((db) => deleteEvent(db, id))) setEventDraft(null); }}
         onClose={() => setEventDraft(null)}
       />
       <TaskSheet
         draft={taskDraft}
-        onSave={async (d) => { await saveTask(db, d); setTaskDraft(null); reload(); }}
-        onDelete={async (id) => { await deleteTask(db, id); setTaskDraft(null); reload(); }}
+        onSave={async (d) => { if (await act((db) => saveTask(db, d))) setTaskDraft(null); }}
+        onDelete={async (id) => { if (await act((db) => deleteTask(db, id))) setTaskDraft(null); }}
         onClose={() => setTaskDraft(null)}
       />
       <ContactSheet
         draft={contactDraft}
-        onSave={async (d) => { await saveContact(db, d); setContactDraft(null); reload(); }}
-        onDelete={async (id) => { await deleteContact(db, id); setContactDraft(null); reload(); }}
+        onSave={async (d) => { if (await act((db) => saveContact(db, d))) setContactDraft(null); }}
+        onDelete={async (id) => { if (await act((db) => deleteContact(db, id))) setContactDraft(null); }}
         onClose={() => setContactDraft(null)}
       />
-      <BurnoutSheet visible={burnout} onSave={async (count) => { await saveCheckin(db, 'burnout', { count }); reload(); }} onClose={() => setBurnout(false)} />
+      <BurnoutSheet visible={burnout} onSave={async (count) => { await act((db) => saveCheckin(db, 'burnout', { count })); }} onClose={() => setBurnout(false)} />
       <ReviewSheet
         visible={review}
-        onSave={async (r) => { await saveCheckin(db, 'weekly_review', r); setReview(false); setKind('Review saved. Here’s to a lovely week ahead.'); reload(); }}
+        onSave={async (r) => { if (await act((db) => saveCheckin(db, 'weekly_review', r))) { setReview(false); kindNote.show('Review saved. Here’s to a lovely week ahead.'); } }}
         onClose={() => setReview(false)}
       />
       <EveryoneFirstSheet
         visible={everyone}
-        onClose={async (res) => { setEveryone(false); if (res) await logEveryoneFirst(db, res.action, res.accepted); }}
+        onClose={(res) => { setEveryone(false); if (res) act((db) => logEveryoneFirst(db, res.action, res.accepted)); }}
       />
     </View>
   );
@@ -412,6 +405,11 @@ function EventList({ events, empty, onPress }: { events: EventFull[]; empty: str
   );
 }
 
+/** Keeps only digits and "+", so tel: and sms: links always work. */
+function dialable(phone: string) {
+  return phone.replace(/[^0-9+]/g, '');
+}
+
 function ContactRow({ c, onEdit }: { c: Contact; onEdit: () => void }) {
   return (
     <View style={styles.contact}>
@@ -422,10 +420,10 @@ function ContactRow({ c, onEdit }: { c: Contact; onEdit: () => void }) {
       </Pressable>
       {c.phone && (
         <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Pressable onPress={() => Linking.openURL(`sms:${c.phone!.replace(/[^0-9+]/g, '')}`)} accessibilityRole="button" accessibilityLabel={`Text ${c.name}`} style={styles.callBtn}>
-            <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Text</Txt>
+          <Pressable onPress={() => Linking.openURL(`sms:${dialable(c.phone!)}`)} accessibilityRole="button" accessibilityLabel={`Text ${c.name}`} style={styles.callBtn}>
+            <Txt variant="link">Text</Txt>
           </Pressable>
-          <Pressable onPress={() => Linking.openURL(`tel:${c.phone!.replace(/[^0-9+]/g, '')}`)} accessibilityRole="button" accessibilityLabel={`Call ${c.name}`} style={[styles.callBtn, { backgroundColor: colors.forest }]}>
+          <Pressable onPress={() => Linking.openURL(`tel:${dialable(c.phone!)}`)} accessibilityRole="button" accessibilityLabel={`Call ${c.name}`} style={[styles.callBtn, { backgroundColor: colors.forest }]}>
             <Txt variant="caption" style={{ color: colors.ivory, fontFamily: fonts.sansMedium }}>Call</Txt>
           </Pressable>
         </View>
@@ -434,13 +432,6 @@ function ContactRow({ c, onEdit }: { c: Contact; onEdit: () => void }) {
   );
 }
 
-function AddLink({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={10}>
-      <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>{label}</Txt>
-    </Pressable>
-  );
-}
 
 const styles = StyleSheet.create({
   everyone: { backgroundColor: colors.forest, borderRadius: radius.pill, paddingVertical: 15, alignItems: 'center', paddingHorizontal: space.lg },

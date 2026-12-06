@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { currentPeriod, greeting } from '@/lib/dates';
+import { useIntroDone } from '@/lib/launch';
 import { colors, fonts, space } from '@/theme';
 import { Wordmark } from './Wordmark';
 import { Button, Txt } from './ui';
@@ -39,8 +40,10 @@ export function BreathingWelcome({ name, onDone }: { name: string; onDone: () =>
   const [phase, setPhase] = useState<'in' | 'out' | 'ready'>('in');
   const [still, setStill] = useState(false);
   const stopped = useRef(false);
+  const introDone = useIntroDone(); // begin after the opening sunrise
 
   useEffect(() => {
+    if (!introDone) return;
     let timers: ReturnType<typeof setTimeout>[] = [];
     Animated.timing(fade, { toValue: 1, duration: 500, useNativeDriver: true }).start();
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
@@ -68,7 +71,7 @@ export function BreathingWelcome({ name, onDone }: { name: string; onDone: () =>
       ];
     });
     return () => timers.forEach(clearTimeout);
-  }, [fade, scale]);
+  }, [fade, scale, introDone]);
 
   function finish() {
     stopped.current = true; // no more taps once you move on
@@ -105,7 +108,7 @@ export function BreathingWelcome({ name, onDone }: { name: string; onDone: () =>
         <Button title="Begin my day" onPress={finish} style={{ alignSelf: 'stretch', opacity: phase === 'ready' ? 1 : 0.55 }} />
         {phase !== 'ready' && (
           <Pressable onPress={finish} accessibilityRole="button" hitSlop={10}>
-            <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Skip for now</Txt>
+            <Txt variant="link">Skip for now</Txt>
           </Pressable>
         )}
       </View>

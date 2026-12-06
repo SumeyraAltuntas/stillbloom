@@ -2,7 +2,6 @@ import { Image, StyleSheet, type ImageStyle, type StyleProp } from 'react-native
 import { colors, radius } from '@/theme';
 
 const photos = {
-  home: require('../../assets/editorial/home.jpg'),
   rituals: require('../../assets/editorial/rituals.jpg'),
   joy: require('../../assets/editorial/joy.jpg'),
   letters: require('../../assets/editorial/letters.jpg'),

@@ -25,7 +25,7 @@ export default function Calendar() {
   const [draft, setDraft] = useState<EventDraft | null>(null);
 
   const grid = gridFor(month);
-  const { db, data, reload } = useLoad((db) => eventsBetween(db, grid[0], addDays(grid[41], 1)));
+  const { data, reload, act } = useLoad((db) => eventsBetween(db, grid[0], addDays(grid[41], 1)));
 
   const byDay = new Map<string, EventFull[]>();
   (data ?? []).forEach((e) => {
@@ -46,15 +46,12 @@ export default function Calendar() {
   }, [month, reload]);
 
   async function onSave(d: EventDraft) {
-    await saveEvent(db, d);
+    if (!(await act((db) => saveEvent(db, d)))) return;
     setDraft(null);
     setSelected(dayKey(d.start));
-    reload();
   }
   async function onDelete(id: number) {
-    await deleteEvent(db, id);
-    setDraft(null);
-    reload();
+    if (await act((db) => deleteEvent(db, id))) setDraft(null);
   }
 
   return (
@@ -144,10 +141,7 @@ export default function Calendar() {
                 onPress={() => setDraft(toDraft(e))}
                 onJoyDone={
                   e.kind === 'joy' && e.joy_item_id != null
-                    ? async () => {
-                        await setJoyStatus(db, e.joy_item_id!, 'completed');
-                        reload();
-                      }
+                    ? () => act((db) => setJoyStatus(db, e.joy_item_id!, 'completed'))
                     : undefined
                 }
               />
@@ -186,7 +180,7 @@ function EventCard({ e, onPress, onJoyDone }: { e: EventFull; onPress: () => voi
         </View>
         {onJoyDone && (
           <Pressable onPress={onJoyDone} accessibilityRole="button" accessibilityLabel={`Mark ${e.title} as done`} hitSlop={6} style={styles.doneBtn}>
-            <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Done</Txt>
+            <Txt variant="link">Done</Txt>
           </Pressable>
         )}
       </View>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { everyoneFirst } from '@/content/messages';
-import { colors, fonts, radius, space } from '@/theme';
+import { colors, radius, space } from '@/theme';
 import { Button, Txt } from './ui';
 import { Sheet } from './form';
 
@@ -37,7 +37,7 @@ export function EveryoneFirstSheet({
         <Txt variant="quote">{action}</Txt>
         {!accepted && (
           <Pressable onPress={() => setAction((a) => pick(a))} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' }}>
-            <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Show me another</Txt>
+            <Txt variant="link">Show me another</Txt>
           </Pressable>
         )}
       </View>

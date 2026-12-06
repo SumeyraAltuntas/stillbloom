@@ -1,18 +1,21 @@
 {
   "expo": {
-    "name": "Sunlight",
-    "slug": "ma",
+    "name": "Stillbloom",
+    "slug": "stillbloom",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.sumeyraaltuntas.ma"
+      "bundleIdentifier": "com.sumeyraaltuntas.stillbloom",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F7F5F0",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -27,8 +30,17 @@
       "expo-router",
       "expo-status-bar",
       "expo-font",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F5F0"
+        }
+      ]
     ],
-    "scheme": "ma"
+    "scheme": "stillbloom"
   }
 }

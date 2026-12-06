@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, shadow, space } from '@/theme';
 
-export const kindWords = [
+const kindWords = [
   'Look at you, glowing!',
   'Ooh, that’s the good stuff.',
   'Another little win. Love it.',
@@ -16,13 +16,55 @@ export const kindWords = [
   'Small step, big glow.',
 ];
 
-export function pickKindWord(avoid?: string | null) {
+function pickKindWord(avoid?: string | null) {
   const options = kindWords.filter((w) => w !== avoid);
   return options[Math.floor(Math.random() * options.length)];
 }
 
+type KindNoteApi = {
+  /** Float a short note in from the top. */
+  show: (text: string) => void;
+  /** Float a random cheer, never the same one twice in a row. */
+  cheer: () => void;
+};
+
+const KindNoteContext = createContext<KindNoteApi | null>(null);
+
+/** One note host for the whole app, so any screen (or hook) can say something kind. */
+export function KindNoteProvider({ children }: { children: ReactNode }) {
+  const [text, setText] = useState<string | null>(null);
+  const last = useRef<string | null>(null);
+  const clear = useCallback(() => setText(null), []);
+  const api = useMemo<KindNoteApi>(
+    () => ({
+      show: (t) => {
+        last.current = t;
+        setText(t);
+      },
+      cheer: () => {
+        const t = pickKindWord(last.current);
+        last.current = t;
+        setText(t);
+      },
+    }),
+    [],
+  );
+  return (
+    <KindNoteContext.Provider value={api}>
+      {children}
+      <KindNote text={text} onDone={clear} />
+    </KindNoteContext.Provider>
+  );
+}
+
+export function useKindNote(): KindNoteApi {
+  const api = useContext(KindNoteContext);
+  if (!api) throw new Error('useKindNote must be used inside <KindNoteProvider>');
+  return api;
+}
+
 /** A little handwritten note that floats in after you complete something, then fades away. */
-export function KindNote({ text, onDone }: { text: string | null; onDone: () => void }) {
+function KindNote({ text, onDone }: { text: string | null; onDone: () => void }) {
   const insets = useSafeAreaInsets();
   const [anim] = useState(() => new Animated.Value(0));
 

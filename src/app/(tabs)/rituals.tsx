@@ -1,13 +1,13 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
+import { Button, LoadFailed, Screen, SectionLabel, TextLink, Txt } from '@/components/ui';
 import { ChevronIcon, GlassIcon } from '@/components/icons';
 import { Paper } from '@/components/scrapbook';
 import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Plant } from '@/components/Plant';
 import { MoodPicker } from '@/components/MoodPicker';
-import { KindNote, pickKindWord } from '@/components/KindNote';
+import { useKindNote } from '@/components/KindNote';
 import { RitualRow, WeekStrip } from '@/components/rituals';
 import { RitualSheet, type RitualDraft } from '@/components/RitualSheet';
 import { useLoad } from '@/lib/useLoad';
@@ -15,7 +15,16 @@ import { currentPeriod } from '@/lib/dates';
 import { Segment } from '@/components/form';
 import { moodReplies, moods } from '@/content/messages';
 import { MoodArt } from '@/components/moodArt';
-import { categories, categoryOf, periods, WATER_GOAL, type CategoryKey, type Period } from '@/content/rituals';
+import {
+  categories,
+  categoryOf,
+  nextOpenPeriod,
+  openEarlier,
+  periods,
+  WATER_GOAL,
+  type CategoryKey,
+  type Period,
+} from '@/content/rituals';
 import { toggleRitual, type RitualToday } from '@/db/home';
 import {
   addRitual,
@@ -30,64 +39,85 @@ import {
 import { colors, fonts, radius, space } from '@/theme';
 
 export default function Rituals() {
-  const { db, data, error, reload } = useLoad(loadRituals);
+  const { data, error, reload, act } = useLoad(loadRituals);
+  const kindNote = useKindNote();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<RitualDraft | null>(null);
-  const [kind, setKind] = useState<string | null>(null);
-  const clearKind = useCallback(() => setKind(null), []);
   const [note, setNote] = useState<string | null>(null); // null = not edited yet, use saved note
   const [noteSaved, setNoteSaved] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
   const [changingMood, setChangingMood] = useState(false);
   // Show the rituals for the current part of the day; the others are one tap away.
   const [period, setPeriod] = useState<Period>(() => currentPeriod());
+  // Ticks show instantly; the database catches up a moment later.
+  const [ticked, setTicked] = useState<Record<number, boolean>>({});
+  // Tapping a category chip shows that category across the whole day.
+  const [cat, setCat] = useState<CategoryKey | null>(null);
 
-  if (error) {
-    return (
-      <Screen>
-        <Txt variant="title">Something went wrong.</Txt>
-        <Txt variant="body">We could not open your rituals: {error}</Txt>
-        <Button title="Try again" onPress={reload} />
-      </Screen>
-    );
-  }
+  if (error) return <LoadFailed what="your rituals" error={error} onRetry={reload} />;
   if (!data) return <Screen>{null}</Screen>;
 
-  const done = data.rituals.filter((r) => r.done).length;
-  const total = data.rituals.length;
+  const rituals = data.rituals.map((r) => (r.id in ticked ? { ...r, done: ticked[r.id] ? 1 : 0 } : r));
+  const done = rituals.filter((r) => r.done).length;
+  const total = rituals.length;
   const noteValue = note ?? data.moodNote;
 
   async function onToggle(r: RitualToday) {
     const completing = !r.done;
     Haptics.impactAsync(completing ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light);
-    await toggleRitual(db, r.id, completing);
+    setTicked((t) => ({ ...t, [r.id]: completing }));
     if (completing) {
       const all = done + 1 === total;
-      setKind(all ? 'All done! Your plant is in full bloom.' : pickKindWord(kind));
-      if (all) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (all) {
+        kindNote.show('All done! Your plant is in full bloom.');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      } else {
+        kindNote.cheer();
+      }
     }
-    reload();
+    await act((db) => toggleRitual(db, r.id, completing));
+    setTicked((t) => {
+      const next = { ...t };
+      delete next[r.id];
+      return next;
+    });
+  }
+
+  /** Tapping the plant points you to what it's still waiting for. */
+  function onPlant() {
+    Haptics.selectionAsync();
+    if (total > 0 && done === total) {
+      kindNote.show('Full bloom. Your plant is glowing.');
+      return;
+    }
+    const next = nextOpenPeriod(rituals, currentPeriod());
+    if (next) {
+      setPeriod(next);
+      setCat(null);
+      kindNote.show(`Your plant would love a little ${next} light.`);
+    } else {
+      kindNote.show('Add a ritual and watch your plant grow.');
+    }
   }
 
   async function onWater(glasses: number) {
     Haptics.selectionAsync();
-    await setWater(db, glasses);
-    if (glasses === WATER_GOAL && data!.water < WATER_GOAL) setKind('Eight glasses. Beautifully hydrated.');
-    reload();
+    const reachedGoal = glasses === WATER_GOAL && data!.water < WATER_GOAL;
+    if (await act((db) => setWater(db, glasses))) {
+      if (reachedGoal) kindNote.show('Eight glasses. Beautifully hydrated.');
+    }
   }
 
   async function onSleep(delta: number) {
     Haptics.selectionAsync();
-    const current = data!.sleepHours ?? 7;
-    await setSleep(db, data!.sleepHours == null ? 7 : current + delta);
-    reload();
+    const hours = data!.sleepHours == null ? 7 : data!.sleepHours + delta;
+    await act((db) => setSleep(db, hours));
   }
 
   async function onMood(v: number) {
     Haptics.selectionAsync();
-    await saveMoodNote(db, v, noteValue);
     setNoteError(null);
-    reload();
+    await act((db) => saveMoodNote(db, v, noteValue));
   }
 
   async function onSaveNote() {
@@ -99,35 +129,34 @@ export default function Rituals() {
       setNoteError('That is a lovely long note. Letters to Self is a better home for anything over 2,000 characters.');
       return;
     }
-    await saveMoodNote(db, data!.mood, noteValue);
-    setNote(null);
-    setNoteSaved(true);
-    setNoteError(null);
-    reload();
+    const mood = data!.mood;
+    if (await act((db) => saveMoodNote(db, mood, noteValue))) {
+      setNote(null);
+      setNoteSaved(true);
+      setNoteError(null);
+    }
   }
 
   async function onSaveDraft(d: RitualDraft) {
-    if (d.id != null) await updateRitual(db, d.id, d.title, d.period, d.category);
-    else await addRitual(db, d.title, d.period, d.category);
-    setDraft(null);
-    reload();
+    const id = d.id;
+    const ok = await act((db) =>
+      id != null ? updateRitual(db, id, d.title, d.period, d.category) : addRitual(db, d.title, d.period, d.category),
+    );
+    if (ok) setDraft(null);
   }
 
   async function onDelete(id: number) {
-    await removeRitual(db, id);
-    setDraft(null);
-    reload();
+    if (await act((db) => removeRitual(db, id))) setDraft(null);
   }
 
   async function onMove(list: RitualToday[], id: number, dir: -1 | 1) {
     Haptics.selectionAsync();
-    await moveRitual(db, list, id, dir);
-    reload();
+    await act((db) => moveRitual(db, list, id, dir));
   }
 
   const balance = categories
     .map((c) => {
-      const inCat = data.rituals.filter((r) => r.category === c.key);
+      const inCat = rituals.filter((r) => r.category === c.key);
       return { ...c, total: inCat.length, done: inCat.filter((r) => r.done).length };
     })
     .filter((c) => c.total > 0);
@@ -148,7 +177,7 @@ export default function Rituals() {
             style={({ pressed }) => [styles.editBtn, editing && { backgroundColor: colors.forest }, pressed && { opacity: 0.7 }]}
             hitSlop={6}
           >
-            <Txt variant="caption" style={{ color: editing ? colors.ivory : colors.forest, fontFamily: fonts.sansMedium }}>
+            <Txt variant="link" style={editing && { color: colors.ivory }}>
               {editing ? 'Done' : 'Edit'}
             </Txt>
           </Pressable>
@@ -160,7 +189,12 @@ export default function Rituals() {
 
         {/* Today's balance */}
         <Paper>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <Pressable
+            onPress={onPlant}
+            accessibilityRole="button"
+            accessibilityHint="Shows the rituals your plant is waiting for"
+            style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space.md }, pressed && { opacity: 0.75 }]}
+          >
             <Plant done={done} total={total} size={84} />
             <View style={{ flex: 1, gap: 2 }}>
               <Txt variant="heading">{done} of {total} today</Txt>
@@ -168,15 +202,29 @@ export default function Rituals() {
                 {done === 0 ? 'Each ritual is a little sunlight for your plant.' : done === total ? 'Full bloom. So much light today.' : 'Every ritual adds a little more light.'}
               </Txt>
             </View>
-          </View>
+          </Pressable>
           <View style={styles.balance}>
-            {balance.map((c) => (
-              <View key={c.key} style={styles.balanceChip} accessible accessibilityLabel={`${c.label}: ${c.done} of ${c.total}`}>
-                <View style={[styles.dot, { backgroundColor: c.color }]} />
-                <Txt variant="caption" style={{ color: colors.charcoal }}>{c.label}</Txt>
-                <Txt variant="caption">{c.done}/{c.total}</Txt>
-              </View>
-            ))}
+            {balance.map((c) => {
+              const on = cat === c.key;
+              return (
+                <Pressable
+                  key={c.key}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setCat(on ? null : c.key);
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${c.label}: ${c.done} of ${c.total}`}
+                  accessibilityHint={on ? 'Shows rituals by time of day again' : `Shows all your ${c.label.toLowerCase()} rituals`}
+                  style={({ pressed }) => [styles.balanceChip, on && { borderColor: colors.forest, backgroundColor: colors.sageSoft }, pressed && { opacity: 0.7 }]}
+                >
+                  <View style={[styles.dot, { backgroundColor: c.color }]} />
+                  <Txt variant="caption" style={{ color: colors.charcoal }}>{c.label}</Txt>
+                  <Txt variant="caption">{c.done}/{c.total}</Txt>
+                </Pressable>
+              );
+            })}
           </View>
         </Paper>
 
@@ -188,70 +236,21 @@ export default function Rituals() {
             onChange={(p) => {
               Haptics.selectionAsync();
               setPeriod(p);
+              setCat(null);
             }}
           />
-          {(() => {
-            const p = periods.find((x) => x.key === period)!;
-            const list = data.rituals.filter((r) => r.period === period);
-            const doneHere = list.filter((r) => r.done).length;
-            const now = currentPeriod();
-            const order: Period[] = ['morning', 'afternoon', 'evening'];
-            // gently point back to anything still open from earlier today
-            const earlier = order.slice(0, order.indexOf(now)).filter((k) => k !== period);
-            const openEarlier = earlier
-              .map((k) => ({ k, open: data.rituals.filter((r) => r.period === k && !r.done).length }))
-              .filter((e) => e.open > 0);
-            return (
-              <View>
-                <View style={styles.periodHead}>
-                  <Txt variant="heading" accessibilityRole="header">{p.hint}</Txt>
-                  {list.length > 0 && <Txt variant="caption">{doneHere} of {list.length} done</Txt>}
-                </View>
-                <Paper style={{ paddingVertical: space.sm }}>
-                  {list.length === 0 && (
-                    <Txt variant="caption" style={{ paddingVertical: space.md }}>Nothing here yet. Add something lovely.</Txt>
-                  )}
-                  {list.map((r, i) =>
-                    editing ? (
-                      <EditRow
-                        key={r.id}
-                        r={r}
-                        first={i === 0}
-                        last={i === list.length - 1}
-                        onEdit={() => setDraft({ id: r.id, title: r.title, period: r.period as Period, category: r.category as CategoryKey })}
-                        onUp={() => onMove(list, r.id, -1)}
-                        onDown={() => onMove(list, r.id, 1)}
-                      />
-                    ) : (
-                      <RitualRow key={r.id} r={r} onPress={() => onToggle(r)} showCategory />
-                    ),
-                  )}
-                  <Pressable
-                    onPress={() => setDraft({ title: '', period: p.key, category: 'personal' })}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Add a ${p.label.toLowerCase()} ritual`}
-                    style={({ pressed }) => [styles.addRow, pressed && { opacity: 0.6 }]}
-                  >
-                    <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>+  Add a ritual</Txt>
-                  </Pressable>
-                </Paper>
-                {openEarlier.map((e) => (
-                  <Pressable
-                    key={e.k}
-                    onPress={() => setPeriod(e.k)}
-                    accessibilityRole="button"
-                    hitSlop={6}
-                    style={styles.earlier}
-                  >
-                    <Txt variant="caption">
-                      {e.open} still open from this {e.k}.{' '}
-                      <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Show</Txt>
-                    </Txt>
-                  </Pressable>
-                ))}
-              </View>
-            );
-          })()}
+          <RitualList
+            rituals={rituals}
+            period={period}
+            category={cat}
+            editing={editing}
+            onToggle={onToggle}
+            onMove={onMove}
+            onEdit={(r) => setDraft({ id: r.id, title: r.title, period: r.period, category: r.category as CategoryKey })}
+            onAdd={(p) => setDraft({ title: '', period: p, category: cat ?? 'personal' })}
+            onShowPeriod={(p) => setPeriod(p)}
+            onShowAll={() => setCat(null)}
+          />
         </View>
 
         {/* Water */}
@@ -319,9 +318,7 @@ export default function Rituals() {
                   <Txt variant="caption">Today you’re feeling</Txt>
                   <Txt variant="heading">{moods.find((m) => m.value === data.mood)?.label}</Txt>
                 </View>
-                <Pressable onPress={() => setChangingMood(true)} accessibilityRole="button" accessibilityLabel="Change today’s mood" hitSlop={8} style={styles.changeBtn}>
-                  <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Change</Txt>
-                </Pressable>
+                <TextLink label="Change" accessibilityLabel="Change today’s mood" onPress={() => setChangingMood(true)} style={styles.changeBtn} />
               </View>
             ) : (
               <MoodPicker
@@ -370,8 +367,83 @@ export default function Rituals() {
         </View>
       </Screen>
 
-      <KindNote text={kind} onDone={clearKind} />
       <RitualSheet draft={draft} onSave={onSaveDraft} onDelete={onDelete} onClose={() => setDraft(null)} />
+    </View>
+  );
+}
+
+/** The rituals for one part of the day, or one category across the whole day. */
+function RitualList({
+  rituals,
+  period,
+  category,
+  editing,
+  onToggle,
+  onMove,
+  onEdit,
+  onAdd,
+  onShowPeriod,
+  onShowAll,
+}: {
+  rituals: RitualToday[];
+  period: Period;
+  category: CategoryKey | null;
+  editing: boolean;
+  onToggle: (r: RitualToday) => void;
+  onMove: (list: RitualToday[], id: number, dir: -1 | 1) => void;
+  onEdit: (r: RitualToday) => void;
+  onAdd: (p: Period) => void;
+  onShowPeriod: (p: Period) => void;
+  onShowAll: () => void;
+}) {
+  const p = periods.find((x) => x.key === period)!;
+  const list = category ? rituals.filter((r) => r.category === category) : rituals.filter((r) => r.period === period);
+  const doneHere = list.filter((r) => r.done).length;
+  const earlier = category ? [] : openEarlier(rituals, currentPeriod(), period);
+
+  return (
+    <View>
+      <View style={styles.periodHead}>
+        <Txt variant="heading" accessibilityRole="header">{category ? categoryOf(category).label : p.hint}</Txt>
+        {list.length > 0 && <Txt variant="caption">{doneHere} of {list.length} done</Txt>}
+        {category && <TextLink label="Show all" onPress={onShowAll} style={{ marginLeft: 'auto' }} />}
+      </View>
+      <Paper style={{ paddingVertical: space.sm }}>
+        {list.length === 0 && (
+          <Txt variant="caption" style={{ paddingVertical: space.md }}>Nothing here yet. Add something lovely.</Txt>
+        )}
+        {list.map((r, i) =>
+          editing ? (
+            <EditRow
+              key={r.id}
+              r={r}
+              first={i === 0}
+              last={i === list.length - 1}
+              onEdit={() => onEdit(r)}
+              onUp={() => onMove(list, r.id, -1)}
+              onDown={() => onMove(list, r.id, 1)}
+            />
+          ) : (
+            <RitualRow key={r.id} r={r} onPress={() => onToggle(r)} showCategory />
+          ),
+        )}
+        <Pressable
+          onPress={() => onAdd(p.key)}
+          accessibilityRole="button"
+          accessibilityLabel={`Add a ${p.label.toLowerCase()} ritual`}
+          style={({ pressed }) => [styles.addRow, pressed && { opacity: 0.6 }]}
+        >
+          <Txt variant="link">+  Add a ritual</Txt>
+        </Pressable>
+      </Paper>
+      {earlier.map((e) => (
+        <Pressable key={e.period} onPress={() => onShowPeriod(e.period)} accessibilityRole="button" hitSlop={6} style={styles.earlier}>
+          <Txt variant="caption">
+            {e.open} still open from this {e.period}.{' '}
+            <Txt variant="link">Show</Txt>
+          </Txt>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -397,7 +469,7 @@ function EditRow({
       <Pressable onPress={onEdit} accessibilityRole="button" accessibilityLabel={`Edit ${r.title}`} style={styles.editMain}>
         <View style={[styles.dot, { backgroundColor: cat.color }]} />
         <Txt variant="body" style={{ flex: 1 }}>{r.title}</Txt>
-        <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Edit</Txt>
+        <Txt variant="link">Edit</Txt>
       </Pressable>
       <Pressable onPress={onUp} disabled={first} accessibilityRole="button" accessibilityLabel={`Move ${r.title} up`} style={[styles.moveBtn, first && { opacity: 0.25 }]}>
         <ChevronIcon dir="up" />
@@ -435,6 +507,9 @@ const styles = StyleSheet.create({
   },
   balance: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg },
   balanceChip: {
+    minHeight: 36,
+    borderWidth: 1,
+    borderColor: colors.line,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

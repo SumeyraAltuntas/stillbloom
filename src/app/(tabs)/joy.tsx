@@ -1,11 +1,11 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Button, Screen, Txt } from '@/components/ui';
+import { Button, LoadFailed, Screen, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
 import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Sprig } from '@/components/icons';
-import { KindNote } from '@/components/KindNote';
+import { useKindNote } from '@/components/KindNote';
 import { JoySheet } from '@/components/JoySheet';
 import { ErrorText, money, parseMoney, Segment, Sheet } from '@/components/form';
 import { useLoad } from '@/lib/useLoad';
@@ -22,7 +22,8 @@ const emptyText: Record<JoyStatus, string> = {
 };
 
 export default function Joy() {
-  const { db, data, error, reload } = useLoad(loadJoy);
+  const { data, error, reload, act } = useLoad(loadJoy);
+  const kindNote = useKindNote();
   const [status, setStatus] = useState<JoyStatus>('idea');
   const [cat, setCat] = useState<string | null>(null);
   const [draft, setDraft] = useState<JoyDraft | null>(null);
@@ -31,18 +32,8 @@ export default function Joy() {
   const [editingBudget, setEditingBudget] = useState(false);
   const [budgetText, setBudgetText] = useState('');
   const [budgetError, setBudgetError] = useState<string | null>(null);
-  const [kind, setKind] = useState<string | null>(null);
-  const clearKind = useCallback(() => setKind(null), []);
 
-  if (error) {
-    return (
-      <Screen>
-        <Txt variant="title">Something went wrong.</Txt>
-        <Txt variant="body">We could not open your Joy Edit: {error}</Txt>
-        <Button title="Try again" onPress={reload} />
-      </Screen>
-    );
-  }
+  if (error) return <LoadFailed what="your Joy Edit" error={error} onRetry={reload} />;
   if (!data) return <Screen>{null}</Screen>;
 
   const visible = data.items.filter((i) => i.status === status && (!cat || i.category === cat));
@@ -74,29 +65,25 @@ export default function Joy() {
     Haptics.selectionAsync();
   }
   async function onSave(d: JoyDraft, eventId: number | null) {
-    await saveJoy(db, d, eventId);
+    if (!(await act((db) => saveJoy(db, d, eventId)))) return;
     setDraft(null);
-    if (d.status === 'completed') setKind('Saved to your memories.');
-    reload();
+    if (d.status === 'completed') kindNote.show('Saved to your memories.');
   }
   async function onDelete(id: number) {
-    await deleteJoy(db, id);
-    setDraft(null);
-    reload();
+    if (await act((db) => deleteJoy(db, id))) setDraft(null);
   }
   async function quick(i: JoyItem, s: JoyStatus) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    await setJoyStatus(db, i.id, s);
-    if (s === 'completed') setKind('Saved to your memories. Tap it to add what you loved.');
-    reload();
+    const ok = await act((db) => setJoyStatus(db, i.id, s));
+    if (ok && s === 'completed') kindNote.show('Saved to your memories. Tap it to add what you loved.');
   }
   async function saveBudget() {
     const n = parseMoney(budgetText);
     if (n === 'invalid') return setBudgetError('Try a number, like 50.');
-    await setBudget(db, n);
-    setEditingBudget(false);
-    setBudgetError(null);
-    reload();
+    if (await act((db) => setBudget(db, n))) {
+      setEditingBudget(false);
+      setBudgetError(null);
+    }
   }
 
   const pct = data.budget ? Math.min(1, data.spentThisMonth / data.budget) : 0;
@@ -146,7 +133,7 @@ export default function Joy() {
                 accessibilityLabel="Set monthly budget"
                 hitSlop={8}
               >
-                <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>{data.budget ? 'Change' : 'Set budget'}</Txt>
+                <Txt variant="link">{data.budget ? 'Change' : 'Set budget'}</Txt>
               </Pressable>
             )}
           </View>
@@ -220,7 +207,6 @@ export default function Joy() {
         )}
       </Screen>
 
-      <KindNote text={kind} onDone={clearKind} />
 
       <JoySheet draft={draft} eventId={draftEventId} onSave={onSave} onDelete={onDelete} onClose={() => setDraft(null)} />
 
@@ -281,7 +267,7 @@ function JoyCard({ i, onOpen, onQuick, onPlan }: { i: JoyItem; onOpen: () => voi
             ) : i.notes ? (
               <Txt variant="caption" numberOfLines={2}>{i.notes}</Txt>
             ) : null}
-            {done && !i.memory && <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Add a memory</Txt>}
+            {done && !i.memory && <Txt variant="link">Add a memory</Txt>}
 
             {!done && (
               <View style={styles.actions}>

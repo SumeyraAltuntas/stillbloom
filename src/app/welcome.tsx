@@ -24,8 +24,12 @@ export default function Welcome() {
       setError('That is a little long. Try 40 characters or fewer.');
       return;
     }
-    await setSetting(db, 'name', n);
-    router.replace('/');
+    try {
+      await setSetting(db, 'name', n);
+      router.replace('/');
+    } catch {
+      setError('That did not save. Please try again.');
+    }
   }
 
   return (

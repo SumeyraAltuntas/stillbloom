@@ -1,22 +1,5 @@
 // The app's voice: warm, a little witty, and firmly on your side.
 
-export const dailyMessages = [
-  'Plot twist: today, you are the main character.',
-  'You are allowed to take up space. Lots of it.',
-  'Today’s dress code: comfortable and quietly fabulous.',
-  'Fresh flowers are a perfectly valid life strategy.',
-  'Romanticize the small stuff. Especially the coffee.',
-  'Your needs aren’t an interruption. They’re the headline.',
-  'Make room for joy. It already RSVP’d yes.',
-  'A good day can start with one good song.',
-  'You’re doing beautifully. Yes, really.',
-  'Treat yourself like your favorite person. Because you are.',
-  'Little luxuries count. Big ones too.',
-  'Nothing blooms in a hurry, and that’s half the charm.',
-  'Pour something delicious and sip it like you’re on holiday.',
-  'Happiness is in the details. Go collect a few.',
-];
-
 /** A tiny, fun treat suggestion for each day of the year. */
 export const littleLuxuries = [
   'Wear the good perfume. On a weekday. For no one but you.',
@@ -72,4 +55,3 @@ export const everyoneFirst = {
   ],
 };
 
-export const gentleReminder = 'You deserve to be part of the care you give.';

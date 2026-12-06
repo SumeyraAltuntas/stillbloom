@@ -67,7 +67,7 @@ export function ContactSheet({
     <Sheet visible={!!draft} title={cur.id != null ? 'Edit contact' : 'Someone in your corner'} onClose={onClose} onShow={() => { setD(draft); setError(null); }}>
       <Field label="Name" value={cur.name} onChangeText={(t) => set({ name: t })} placeholder="e.g. Aunt Leyla" maxLength={60} />
       <Field label="Role (optional)" value={cur.role} onChangeText={(t) => set({ role: t })} placeholder="e.g. Sister, neighbor, respite service" maxLength={60} />
-      <Field label="Phone (optional)" value={cur.phone} onChangeText={(t) => set({ phone: t })} placeholder="e.g. 614 555 0123" keyboardType="phone-pad" maxLength={25} />
+      <Field label="Phone (optional)" value={cur.phone} onChangeText={(t) => set({ phone: t })} placeholder="e.g. 555 010 0123" keyboardType="phone-pad" maxLength={25} />
       <Toggle label="Backup caregiver" hint="Someone who can step in if you need a break or can’t be there." value={cur.isBackup} onChange={(v) => set({ isBackup: v })} />
       <Field label="Notes (optional)" value={cur.notes} onChangeText={(t) => set({ notes: t })} placeholder="When they’re free, what they can help with…" multiline />
       {error && <ErrorText>{error}</ErrorText>}
@@ -191,9 +191,8 @@ export function ScaleRow({ label, low, high, value, onChange }: { label: string;
   return (
     <View style={{ gap: 6 }}>
       <Txt variant="body" style={{ fontFamily: fonts.sansMedium }}>{label}</Txt>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Txt variant="caption" style={{ width: 44 }}>{low}</Txt>
-        <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between' }} accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }} accessibilityRole="radiogroup" accessibilityLabel={label}>
           {[1, 2, 3, 4, 5].map((n) => {
             const on = value === n;
             return (
@@ -202,14 +201,18 @@ export function ScaleRow({ label, low, high, value, onChange }: { label: string;
                 onPress={() => onChange(n)}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${label} ${n} of 5`}
+                accessibilityLabel={`${label} ${n} of 5${n === 1 ? `, ${low}` : n === 5 ? `, ${high}` : ''}`}
                 hitSlop={4}
                 style={[styles.scaleDot, value != null && n <= value && { backgroundColor: colors.sage }, on && { borderColor: colors.forest, borderWidth: 2 }]}
               />
             );
           })}
         </View>
-        <Txt variant="caption" style={{ width: 44, textAlign: 'right' }}>{high}</Txt>
+        {/* End labels sit under the first and last dot, so longer words never wrap. */}
+        <View style={styles.scaleEnds} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Txt variant="caption">{low}</Txt>
+          <Txt variant="caption">{high}</Txt>
+        </View>
       </View>
     </View>
   );
@@ -219,5 +222,6 @@ const styles = StyleSheet.create({
   check: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10, minHeight: 44 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
   help: { backgroundColor: colors.roseSoft, borderRadius: radius.md, padding: space.lg, gap: space.sm },
+  scaleEnds: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
   scaleDot: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper },
 });

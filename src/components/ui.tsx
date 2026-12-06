@@ -12,9 +12,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, fonts, radius, shadow, space } from '@/theme';
+import { colors, fonts, radius, space } from '@/theme';
 
-type Variant = 'display' | 'title' | 'heading' | 'quote' | 'body' | 'label' | 'caption' | 'button' | 'hand';
+type Variant = 'display' | 'title' | 'heading' | 'quote' | 'body' | 'label' | 'caption' | 'link' | 'button' | 'hand';
 
 /**
  * The type scale. Seven sizes only: 34 · 26 · 21 · 16 · 15 · 13 · 11.
@@ -28,6 +28,8 @@ const variants: Record<Variant, TextStyle> = {
   body: { fontFamily: fonts.sans, fontSize: 16, lineHeight: 23, color: colors.charcoal },
   label: { fontFamily: fonts.sansMedium, fontSize: 11, lineHeight: 14, letterSpacing: 1.4, textTransform: 'uppercase', color: colors.muted },
   caption: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.muted },
+  // A small tappable word, like "Change" or "Show all".
+  link: { fontFamily: fonts.sansMedium, fontSize: 13, lineHeight: 18, color: colors.forest },
   button: { fontFamily: fonts.sansMedium, fontSize: 16, lineHeight: 20, letterSpacing: 0.1 },
   // A quiet supporting line under a heading (sans, so the serif stays special).
   hand: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: '#55605A' },
@@ -61,11 +63,6 @@ export function Screen({ children, scroll = true, header = false }: { children: 
       {body}
     </SafeAreaView>
   );
-}
-
-export function Card({ children, style, tone = 'paper' }: { children: ReactNode; style?: StyleProp<ViewStyle>; tone?: 'paper' | 'cream' | 'forest' | 'sage' }) {
-  const bg = { paper: colors.paper, cream: colors.cream, forest: colors.forest, sage: colors.sageSoft }[tone];
-  return <View style={[styles.card, { backgroundColor: bg }, tone === 'forest' && { borderColor: colors.forest }, style]}>{children}</View>;
 }
 
 export function SectionLabel({ children, action }: { children: string; action?: ReactNode }) {
@@ -119,20 +116,29 @@ export function PageTitle({ title, eyebrow }: { title: string; eyebrow?: string 
   );
 }
 
-export function Divider() {
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginVertical: space.md }} />;
+/** A small tappable word, like "Change" or "+ Add". */
+export function TextLink({ label, style, ...rest }: Omit<PressableProps, 'children' | 'style'> & { label: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable accessibilityRole="button" hitSlop={10} {...rest} style={({ pressed }) => [style, pressed && { opacity: 0.6 }]}>
+      <Txt variant="link">{label}</Txt>
+    </Pressable>
+  );
+}
+
+/** Shown when a screen's saved data could not be opened. */
+export function LoadFailed({ what, error, onRetry }: { what: string; error: string; onRetry: () => void }) {
+  return (
+    <Screen>
+      <Txt variant="title">Something went wrong.</Txt>
+      <Txt variant="body">We could not open {what}: {error}</Txt>
+      <Button title="Try again" onPress={onRetry} style={{ alignSelf: 'flex-start' }} />
+    </Screen>
+  );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.ivory },
   scroll: { paddingHorizontal: space.page, paddingTop: space.lg, paddingBottom: 48, gap: space.lg },
-  card: {
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
-    padding: space.xl - 4,
-    ...shadow,
-  },
   sectionLabel: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: space.md },
   button: {
     minHeight: 46,

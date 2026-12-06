@@ -24,3 +24,22 @@ export function categoryOf(key: string) {
 }
 
 export const WATER_GOAL = 8;
+
+/** The parts of the day, in order. */
+export const PERIOD_ORDER: Period[] = periods.map((p) => p.key);
+
+type Tickable = { period: string; done: number };
+
+/** The part of the day with something still open, starting from now. */
+export function nextOpenPeriod(rituals: Tickable[], now: Period): Period | null {
+  const fromNow = [now, ...PERIOD_ORDER.filter((k) => k !== now)];
+  return fromNow.find((k) => rituals.some((r) => r.period === k && !r.done)) ?? null;
+}
+
+/** Earlier parts of today that still have open rituals (to gently point back to). */
+export function openEarlier(rituals: Tickable[], now: Period, showing: Period) {
+  return PERIOD_ORDER.slice(0, PERIOD_ORDER.indexOf(now))
+    .filter((k) => k !== showing)
+    .map((k) => ({ period: k, open: rituals.filter((r) => r.period === k && !r.done).length }))
+    .filter((e) => e.open > 0);
+}

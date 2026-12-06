@@ -5,62 +5,6 @@ import { colors } from '@/theme';
 type P = { color?: string; size?: number; strokeWidth?: number };
 const base = (size: number) => ({ width: size, height: size, viewBox: '0 0 24 24', fill: 'none' as const });
 
-export function HomeIcon({ color = colors.charcoal, size = 24, strokeWidth = 1.4 }: P) {
-  return (
-    <Svg {...base(size)}>
-      <Path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-9.5Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
-    </Svg>
-  );
-}
-
-export function RitualIcon({ color = colors.charcoal, size = 24, strokeWidth = 1.4 }: P) {
-  return (
-    <Svg {...base(size)}>
-      <Circle cx={12} cy={13} r={4} stroke={color} strokeWidth={strokeWidth} />
-      <Path d="M12 4v2.5M4 13h2.5M17.5 13H20M6.3 7.3l1.8 1.8M17.7 7.3l-1.8 1.8M4 20h16" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-    </Svg>
-  );
-}
-
-export function JoyIcon({ color = colors.charcoal, size = 24, strokeWidth = 1.4 }: P) {
-  // A simple five-petal bloom
-  return (
-    <Svg {...base(size)}>
-      <Circle cx={12} cy={11} r={2} stroke={color} strokeWidth={strokeWidth} />
-      <Path
-        d="M12 9c-1.6-2.6-.6-5 0-5.5.6.5 1.6 2.9 0 5.5ZM14 10.4c2.7-1.2 4.9.1 5.2.8-.4.7-2.7 1.8-5.2.3ZM13.4 12.8c1.6 2.5 1 5 .4 5.6-.7-.3-2.1-2.5-1-5.4ZM10.6 12.8c-1.6 2.5-1 5-.4 5.6.7-.3 2.1-2.5 1-5.4ZM10 10.4C7.3 9.2 5.1 10.5 4.8 11.2c.4.7 2.7 1.8 5.2.3Z"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinejoin="round"
-      />
-      <Path d="M12 18.5V21" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-    </Svg>
-  );
-}
-
-export function LetterIcon({ color = colors.charcoal, size = 24, strokeWidth = 1.4 }: P) {
-  return (
-    <Svg {...base(size)}>
-      <Path d="M3.5 6.5h17v11a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1v-11Z" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
-      <Path d="m3.5 7 8.5 6.5L20.5 7" stroke={color} strokeWidth={strokeWidth} strokeLinejoin="round" />
-    </Svg>
-  );
-}
-
-export function CareIcon({ color = colors.charcoal, size = 24, strokeWidth = 1.4 }: P) {
-  return (
-    <Svg {...base(size)}>
-      <Path
-        d="M12 19.5s-7-4.3-7-9.3A3.7 3.7 0 0 1 12 8.6a3.7 3.7 0 0 1 7 1.6c0 5-7 9.3-7 9.3Z"
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinejoin="round"
-      />
-      <Path d="M3 20.5c2.5 0 3.5-1 5-1M21 20.5c-2.5 0-3.5-1-5-1" stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" />
-    </Svg>
-  );
-}
-
 export function CheckIcon({ color = colors.ivory, size = 14 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 14 14" fill="none">
@@ -86,7 +30,6 @@ export function ChevronIcon({ dir, color = colors.forest, size = 18 }: { dir: 'u
   );
 }
 
-/** A peony bud for the Sunlight wordmark and letter seals. */
 /** A tiny sun on its arc, placed by the time of day (sunrise on the left, sunset on the right). */
 export function SunPosition({ size = 30, date = new Date() }: { size?: number; date?: Date }) {
   const h = date.getHours() + date.getMinutes() / 60;
@@ -103,7 +46,7 @@ export function SunPosition({ size = 30, date = new Date() }: { size?: number; d
   );
 }
 
-/** The brand star: the same glint that sits on the Sunlight wordmark. */
+/** The brand star: the same glint that sits on the wordmark. */
 export function StarMark({ color = colors.terracotta, size = 16 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 12 12" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

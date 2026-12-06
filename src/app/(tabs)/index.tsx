@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
 import { Link, Redirect } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { Button, Screen, Txt } from '@/components/ui';
+import { LoadFailed, Screen, Txt } from '@/components/ui';
 import { CalendarIcon, SlidersIcon, SparkleIcon, SunPosition } from '@/components/icons';
 import { BreathingWelcome } from '@/components/BreathingWelcome';
 import { MoodPicker } from '@/components/MoodPicker';
-import { Wordmark } from '@/components/Wordmark';
 import { useLoad } from '@/lib/useLoad';
 import { littleLuxuries, moodReplies } from '@/content/messages';
 import { dayOfYear, greeting, longDate } from '@/lib/dates';
@@ -18,7 +17,7 @@ const AWAY_MS = 60 * 60 * 1000;
 let lastWelcomeAt = 0;
 
 export default function Home() {
-  const { db, data, error, reload } = useLoad(loadHome);
+  const { data, error, reload, act } = useLoad(loadHome);
   const [ideaOffset, setIdeaOffset] = useState(0);
   const [welcoming, setWelcoming] = useState(() => Date.now() - lastWelcomeAt > AWAY_MS);
 
@@ -34,15 +33,7 @@ export default function Home() {
     return () => sub.remove();
   }, []);
 
-  if (error) {
-    return (
-      <Screen>
-        <Txt variant="title">Something went wrong.</Txt>
-        <Txt variant="body">We could not open your saved data: {error}</Txt>
-        <Button title="Try again" onPress={reload} />
-      </Screen>
-    );
-  }
+  if (error) return <LoadFailed what="your saved data" error={error} onRetry={reload} />;
   if (!data) return <Screen>{null}</Screen>;
   if (!data.name) return <Redirect href="/welcome" />;
 
@@ -50,26 +41,23 @@ export default function Home() {
 
   async function onMood(v: number) {
     Haptics.selectionAsync();
-    await setMood(db, v);
-    reload();
+    await act((db) => setMood(db, v));
   }
 
   return (
     <View style={{ flex: 1 }}>
       <Screen>
-        <View style={styles.brandRow}>
-          <Wordmark size={28} />
-          <View style={styles.shortcuts}>
-            <IconLink href="/calendar" label="Calendar"><CalendarIcon /></IconLink>
-            <IconLink href="/journey" label="Journey"><SparkleIcon /></IconLink>
-            <IconLink href="/settings" label="Settings"><SlidersIcon /></IconLink>
-          </View>
-        </View>
-
         <View style={styles.prompt}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <SunPosition />
-            <Txt variant="label">{longDate()}</Txt>
+          <View style={styles.topRow}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 }}>
+              <SunPosition />
+              <Txt variant="label">{longDate()}</Txt>
+            </View>
+            <View style={styles.shortcuts}>
+              <IconLink href="/calendar" label="Calendar"><CalendarIcon /></IconLink>
+              <IconLink href="/journey" label="Journey"><SparkleIcon /></IconLink>
+              <IconLink href="/settings" label="Settings"><SlidersIcon /></IconLink>
+            </View>
           </View>
           <Txt variant="display" accessibilityRole="header">
             {greeting()},{' '}
@@ -105,7 +93,7 @@ export default function Home() {
             }}
             style={({ pressed }) => [styles.pill, pressed && { opacity: 0.7 }]}
           >
-            <Txt variant="caption" style={{ color: colors.forest, fontFamily: fonts.sansMedium }}>Try another idea</Txt>
+            <Txt variant="link">Try another idea</Txt>
           </Pressable>
         </View>
       </Screen>
@@ -135,12 +123,9 @@ function IconLink({ href, label, children }: { href: '/calendar' | '/journey' | 
 }
 
 const styles = StyleSheet.create({
-  brandRow: {
-    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
-    paddingBottom: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line,
-  },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10 },
   shortcuts: { flexDirection: 'row' },
-  prompt: { marginTop: space.xl, gap: space.sm },
+  prompt: { gap: space.sm },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   reply: { color: colors.forest },
   name: { fontFamily: fonts.serifItalic, color: colors.terracotta },

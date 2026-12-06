@@ -3,6 +3,7 @@ import { Linking, Share, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { useKindNote } from '@/components/KindNote';
 import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
 import { Chips, ErrorText, Field, Segment, Toggle } from '@/components/form';
@@ -21,6 +22,7 @@ function timeDate(h: number, m: number) {
 }
 
 export default function Settings() {
+  const kindNote = useKindNote();
   const db = useSQLiteContext();
   const [name, setName] = useState('');
   const [nameSaved, setNameSaved] = useState(false);
@@ -51,28 +53,45 @@ export default function Settings() {
     }
     setPrefs(next);
     setMessage(null);
-    await savePrefs(db, next);
-    setScheduled(await rescheduleAll(db));
+    try {
+      await savePrefs(db, next);
+      setScheduled(await rescheduleAll(db));
+    } catch {
+      setMessage('Your reminder settings didn’t save. Please try again.');
+    }
   }
 
   async function saveName() {
     const n = name.trim();
     if (!n || n.length > 40) return;
-    await setSetting(db, 'name', n);
-    setNameSaved(true);
+    try {
+      await setSetting(db, 'name', n);
+      setNameSaved(true);
+    } catch {
+      kindNote.show('Your name didn’t save. Please try again.');
+    }
   }
 
   async function doExport() {
-    const json = await exportAll(db);
-    await Share.share({ message: json, title: `${BRAND.name} export` });
+    try {
+      const json = await exportAll(db);
+      await Share.share({ message: json, title: `${BRAND.name} export` });
+    } catch {
+      kindNote.show('The export didn’t work. Please try again.');
+    }
   }
 
   async function doErase() {
     setErasing(true);
-    await eraseAll(db);
-    await rescheduleAll(db);
-    router.dismissAll();
-    router.replace('/welcome');
+    try {
+      await eraseAll(db);
+      await rescheduleAll(db);
+      router.dismissAll();
+      router.replace('/welcome');
+    } catch {
+      setErasing(false);
+      kindNote.show('Erasing didn’t finish. Your data is unchanged. Please try again.');
+    }
   }
 
   return (
