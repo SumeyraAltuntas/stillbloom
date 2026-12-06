@@ -64,3 +64,7 @@ For every image:
 - Every edge fades softly into a flat, warm near-black (#1D1C1A), with no border, frame, or vignette line, so it blends seamlessly into a dark app background.
 - The mood stays warm, hopeful, and safe. Never gloomy, sad, or spooky.
 - Wide landscape, the same proportions as the original. No text.
+
+## Letters: lavender cardigan (day + night)
+
+I am uploading two versions of the same illustration from my app: a daytime one and an evening one. In BOTH images, change only her chunky knit cardigan to a soft lavender (#B9B0CC), keeping the same cable-knit texture, folds, light and shadows. The cream T-shirt underneath stays cream. Keep everything else exactly the same: her face, hair, skin, hands, the letter, envelope, books, teacup, lamp, flowers, window, background, the soft watercolor and colored-pencil style, the framing, and the soft faded edges. Do not crop or reframe. Give me the daytime image first, then the evening one.
