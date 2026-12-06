@@ -2,7 +2,7 @@
 
 _Effective: [DATE OF FIRST RELEASE]_
 
-Stillbloom is a self-care journal for your iPhone, made by [LLC NAME] ("we"). This policy explains what happens to your information when you use the app. The short version: **we don't collect any of it.**
+Stillbloom is a self-care journal for your iPhone, made by Sumeyra Altuntas ("we"). This policy explains what happens to your information when you use the app. The short version: **we don't collect any of it.**
 
 ## What we collect
 
@@ -45,4 +45,4 @@ If this policy changes, we will update this page and the effective date above.
 
 ## Contact
 
-Questions? Email [SUPPORT EMAIL].
+Questions? Email stillbloomapp@gmail.com.
