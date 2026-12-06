@@ -93,7 +93,7 @@ export function BreathingWelcome({ name, onDone }: { name: string; onDone: () =>
       </View>
 
       <View style={{ alignItems: 'center', gap: space.sm }}>
-      <Txt variant="label" style={{ color: colors.terracotta }}>
+      <Txt variant="label" style={{ color: colors.terracottaText }}>
         {{ morning: 'Morning light', afternoon: 'Afternoon light', evening: 'Evening glow' }[currentPeriod()]}
       </Txt>
       <View style={styles.circleBox} accessible accessibilityLabel={prompt} accessibilityLiveRegion="polite">

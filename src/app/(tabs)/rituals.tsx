@@ -339,7 +339,7 @@ export default function Rituals() {
               value={noteValue}
               onChangeText={(t) => { setNote(t); setNoteSaved(false); setNoteError(null); }}
               placeholder="Best part of today? Anything to let go of?"
-              placeholderTextColor={colors.taupe}
+              placeholderTextColor={colors.muted}
               multiline
               style={styles.noteInput}
               accessibilityLabelledBy="reflection"

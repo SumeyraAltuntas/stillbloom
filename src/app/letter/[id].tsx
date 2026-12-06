@@ -220,7 +220,7 @@ export default function LetterScreen() {
           />
         )}
         {!isNew && <DeleteConfirm what="entry" onDelete={remove} />}
-        <Txt variant="caption" style={{ textAlign: 'center' }}>Private. Stored only on this phone.</Txt>
+        <Txt variant="caption" style={{ textAlign: 'center' }}>Private. Saved on your iPhone.</Txt>
       </Screen>
     </KeyboardAvoidingView>
   );

@@ -8,11 +8,13 @@ export const colors = {
   taupe: '#A99E91',
   charcoal: '#30332F',
   muted: '#67645D', // readable secondary text (AA on ivory)
+  control: '#7F8A78', // outlines of unselected controls (3:1 on cards)
   rose: '#B88F91',
   roseSoft: '#EFE3E2',
   line: '#E3DED4',
   // warm pops
   terracotta: '#C47A5A',
+  terracottaText: '#955234', // terracotta for small text (4.7:1 or better on every surface)
   butter: '#EBD38E',
   blush: '#EBC9C2',
   lavender: '#C9C3DA',

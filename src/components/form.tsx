@@ -70,7 +70,7 @@ export function Field({
     <View style={{ gap: space.sm }}>
       <Txt variant="label" nativeID={id}>{label}</Txt>
       <TextInput
-        placeholderTextColor={colors.taupe}
+        placeholderTextColor={colors.muted}
         accessibilityLabelledBy={id}
         accessibilityLabel={label}
         multiline={multiline}

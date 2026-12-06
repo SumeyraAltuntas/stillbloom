@@ -146,7 +146,7 @@ export default function Joy() {
                   onChangeText={(t) => { setBudgetText(t); setBudgetError(null); }}
                   keyboardType="decimal-pad"
                   placeholder="e.g. 60"
-                  placeholderTextColor={colors.taupe}
+                  placeholderTextColor={colors.muted}
                   style={styles.budgetInput}
                   accessibilityLabel="Monthly budget amount"
                   autoFocus
@@ -215,7 +215,7 @@ export default function Joy() {
         {surprise && (
           <View style={{ gap: space.lg }}>
             <View style={[styles.surprise, { backgroundColor: '#F7EBE7' }]}>
-              <Txt variant="label" style={{ color: colors.terracotta }}>{joyCategoryOf(surprise.category).label}</Txt>
+              <Txt variant="label" style={{ color: colors.terracottaText }}>{joyCategoryOf(surprise.category).label}</Txt>
               <Txt variant="display">{surprise.title}</Txt>
               {surprise.notes && <Txt variant="caption">{surprise.notes}</Txt>}
             </View>

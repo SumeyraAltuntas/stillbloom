@@ -189,7 +189,7 @@ export default function Care() {
                     value={boundaryText}
                     onChangeText={setBoundaryText}
                     placeholder="Write your own"
-                    placeholderTextColor={colors.taupe}
+                    placeholderTextColor={colors.muted}
                     style={styles.inlineInput}
                     maxLength={140}
                     accessibilityLabel="New boundary"
@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
     color: colors.charcoal,
   },
   taskRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10, minHeight: 48 },
-  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.sage, backgroundColor: colors.paper },
+  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.control, backgroundColor: colors.paper },
   doneRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   eventRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 8, minHeight: 44 },
   bar: { width: 4, height: 32, borderRadius: 2 },

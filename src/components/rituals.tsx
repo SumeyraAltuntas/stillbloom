@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     borderWidth: 1.5,
-    borderColor: colors.sage,
+    borderColor: colors.control,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.paper,

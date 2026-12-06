@@ -82,7 +82,7 @@ export default function Home() {
         <View style={styles.note}>
           <View style={styles.noteHead}>
             <SparkleIcon color={colors.terracotta} size={18} />
-            <Txt variant="label" style={{ color: colors.terracotta }}>A little joy for today</Txt>
+            <Txt variant="label" style={{ color: colors.terracottaText }}>A little joy for today</Txt>
           </View>
           <Txt variant="title" accessibilityLiveRegion="polite">{littleJoy}</Txt>
           <Pressable

@@ -18,12 +18,18 @@ export function useLoad<T>(loader: (db: SQLiteDatabase) => Promise<T>) {
   });
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const latest = useRef(0);
 
   const reload = useCallback(async () => {
+    // Only the newest request may update the screen, so a slow older load never overwrites fresh data.
+    const request = ++latest.current;
     try {
-      setData(await loaderRef.current(db));
+      const next = await loaderRef.current(db);
+      if (request !== latest.current) return;
+      setData(next);
       setError(null);
     } catch (e) {
+      if (request !== latest.current) return;
       setError(e instanceof Error ? e.message : 'Something went wrong loading your data.');
     }
   }, [db]);

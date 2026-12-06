@@ -173,7 +173,7 @@ export default function Settings() {
       <View>
         <SectionLabel>Privacy</SectionLabel>
         <Paper style={{ gap: space.sm }}>
-          <Txt variant="body">Everything in {BRAND.name} is stored only on this iPhone. There is no account, no cloud sync and no analytics.</Txt>
+          <Txt variant="body">Everything in {BRAND.name} is stored on your iPhone. There is no account, no tracking and no analytics, and nothing is ever sent to us. If iCloud Backup is on, your entries are included in your iPhone’s backup, so they come with you to a new phone.</Txt>
           <Txt variant="caption">
             {BRAND.name} is a gentle companion for everyday care. It isn’t a medical record or medical advice, and it isn’t meant for emergencies. If you ever need urgent help, please contact your local emergency services.
           </Txt>

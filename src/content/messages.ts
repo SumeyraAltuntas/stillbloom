@@ -2,7 +2,7 @@
 
 /** A tiny, fun treat suggestion for each day of the year. */
 export const littleLuxuries = [
-  'Wear the good perfume. On a weekday. For no one but you.',
+  'Use the good soap. On a weekday. For no one but you.',
   'Buy a single stem of something pretty.',
   'Take the scenic route home.',
   'Make your coffee in the nicest cup you own.',
@@ -48,7 +48,7 @@ export const everyoneFirst = {
     'Eat something delicious, sitting down, no screens.',
     'Text the person who always makes you laugh.',
     'Close your eyes and take ten big, slow breaths.',
-    'Swipe on your favorite lipstick or lotion. Just because.',
+    'Put on your favorite lotion or lip balm. Just because.',
     'Stretch like a cat for two whole minutes.',
     'Write down one thing you’re proud of today.',
     'Say a cheerful “not today” to one thing on your list.',

@@ -100,7 +100,7 @@ export default function Calendar() {
                       style={[
                         { },
                         !inMonth && { color: colors.taupe },
-                        isToday && !isSel && { color: colors.terracotta, fontFamily: fonts.sansSemi },
+                        isToday && !isSel && { color: colors.terracottaText, fontFamily: fonts.sansSemi },
                         isSel && { color: colors.ivory, fontFamily: fonts.sansSemi },
                       ]}
                     >

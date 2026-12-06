@@ -8,6 +8,7 @@ import { Paper } from '@/components/scrapbook';
 import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Sprig, StarMark } from '@/components/icons';
 import { useLoad } from '@/lib/useLoad';
+import { useDebounced } from '@/lib/useDebounced';
 import { dayOfYear } from '@/lib/dates';
 import { affirmations as libraryAffirmations, journalPrompts, loveLetters, openWhenLetters } from '@/content/library';
 import { getFavorites, kindLabel, letterKinds, listLetters, stamp, toggleFavorite, type Letter, type LetterKind } from '@/db/letters';
@@ -18,7 +19,8 @@ type Envelope = { id: string; topic: string; mine: boolean };
 
 export default function Letters() {
   const [kind, setKind] = useState<LetterKind | null>(null);
-  const [q, setQ] = useState('');
+  const [typed, setTyped] = useState('');
+  const q = useDebounced(typed, 250); // search once typing pauses
   const { data, error, reload, act } = useLoad(async (db) => {
     const [list, ownOpenWhen, ownAffirmations, favorites] = await Promise.all([
       listLetters(db, { kind, q }),
@@ -141,7 +143,7 @@ export default function Letters() {
               accessibilityLabel={`Love letter: ${l.title}`}
               style={({ pressed }) => [styles.loveCard, pressed && { transform: [{ scale: 0.97 }] }]}
             >
-              <Txt variant="label" style={{ color: colors.terracotta }}>From {BRAND.name}</Txt>
+              <Txt variant="label" style={{ color: colors.terracottaText }}>From {BRAND.name}</Txt>
               <Txt variant="heading">{l.title}</Txt>
               <Txt variant="caption" numberOfLines={2}>{l.body.split('\n').filter(Boolean)[1]}</Txt>
             </Pressable>
@@ -186,10 +188,10 @@ export default function Letters() {
         {data && (data.list.length > 0 || q || kind) && (
           <>
             <TextInput
-              value={q}
-              onChangeText={setQ}
+              value={typed}
+              onChangeText={setTyped}
               placeholder="Search your words"
-              placeholderTextColor={colors.taupe}
+              placeholderTextColor={colors.muted}
               style={styles.search}
               accessibilityLabel="Search your letters"
               clearButtonMode="while-editing"

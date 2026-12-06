@@ -49,7 +49,7 @@ export default function Welcome() {
             value={name}
             onChangeText={(t) => { setName(t); setError(null); }}
             placeholder="Your name"
-            placeholderTextColor={colors.taupe}
+            placeholderTextColor={colors.muted}
             style={[styles.input, error && { borderColor: colors.rose }]}
             accessibilityLabelledBy="nameLabel"
             accessibilityLabel="Your name"
@@ -65,7 +65,7 @@ export default function Welcome() {
 
         <View style={styles.privacy}>
           <Txt variant="caption">
-            Everything you write stays on this phone, just for you. No account, nothing shared.
+            Everything you write stays private on your iPhone. No account, no tracking, and nothing is ever sent to us.
           </Txt>
         </View>
       </Screen>

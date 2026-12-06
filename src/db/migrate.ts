@@ -1,5 +1,4 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { addDays } from '@/lib/dates';
 
 const DATABASE_VERSION = 4;
 
@@ -164,31 +163,16 @@ async function seed(db: SQLiteDatabase) {
   const joy: [string, string, string][] = [
     ['Buy fresh flowers', 'Little Gifts', 'idea'],
     ['Visit a new café', 'Food & Dining', 'idea'],
-    ['Try a pottery class', 'Creative Pursuits', 'planned'],
+    ['Try a pottery class', 'Creative Pursuits', 'idea'],
     ['Have a solo brunch', 'Food & Dining', 'idea'],
     ['Take a peaceful walk', 'Nature', 'idea'],
     ['Write a letter to myself', 'Creative Pursuits', 'idea'],
-    ['Schedule a personal rest break', 'Beauty & Relaxation', 'planned'],
+    ['Schedule a personal rest break', 'Beauty & Relaxation', 'idea'],
   ];
-  const ids: Record<string, number> = {};
+  // Suggestions only: nothing is put on the calendar or counted as progress until the person chooses it.
   for (const [title, category, status] of joy) {
-    const r = await db.runAsync('INSERT INTO joy_items (title, category, status) VALUES (?, ?, ?)', title, category, status);
-    ids[title] = r.lastInsertRowId;
+    await db.runAsync('INSERT INTO joy_items (title, category, status) VALUES (?, ?, ?)', title, category, status);
   }
-
-  const at = (daysFromNow: number, hour: number, minute = 0) => {
-    const d = addDays(new Date(), daysFromNow);
-    d.setHours(hour, minute, 0, 0);
-    return d.toISOString();
-  };
-  await db.runAsync(
-    'INSERT INTO events (title, kind, start_at, joy_item_id) VALUES (?, ?, ?, ?)',
-    'Personal rest break', 'rest', at(1, 15), ids['Schedule a personal rest break'],
-  );
-  await db.runAsync(
-    'INSERT INTO events (title, kind, start_at, joy_item_id) VALUES (?, ?, ?, ?)',
-    'Pottery class', 'joy', at(5, 10, 30), ids['Try a pottery class'],
-  );
 
   // Ready-written letters now live in the app's library (src/content/library.ts).
 }

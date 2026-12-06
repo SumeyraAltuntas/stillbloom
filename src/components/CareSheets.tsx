@@ -163,7 +163,7 @@ function ReflectionResult({ count, hopeless, onClose, onSupport }: { count: numb
           <Button title="See my people" small kind="secondary" style={{ alignSelf: 'flex-start' }} onPress={onSupport} />
         </View>
       )}
-      <Txt variant="caption">Just for you, saved privately on this phone.</Txt>
+      <Txt variant="caption">Just for you, saved privately on your iPhone.</Txt>
       <Button title="Close" kind="secondary" onPress={onClose} />
     </View>
   );
@@ -231,8 +231,8 @@ export function ScaleRow({ label, low, high, value, onChange }: { label: string;
 
 const styles = StyleSheet.create({
   check: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10, minHeight: 44 },
-  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.sage, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.control, alignItems: 'center', justifyContent: 'center' },
   help: { backgroundColor: colors.roseSoft, borderRadius: radius.md, padding: space.lg, gap: space.sm },
   scaleEnds: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
-  scaleDot: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper },
+  scaleDot: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: colors.control, backgroundColor: colors.paper },
 });
