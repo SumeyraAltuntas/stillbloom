@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Tests use Node's built-in SQLite, available without flags from Node 24.
+          node-version: 24
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Lint
+        run: npx expo lint
+      - name: Tests
+        run: npx jest --ci
+      - name: Expo doctor
+        run: npx expo-doctor
+      - name: iOS bundle builds
+        run: npx expo export --platform ios --output-dir /tmp/export
