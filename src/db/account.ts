@@ -16,7 +16,7 @@ const TABLES = [
   'boundaries',
 ] as const;
 
-/** Everything Ma stores, as one JSON document. */
+/** Everything the app stores, as one JSON document. */
 export async function exportAll(db: SQLiteDatabase) {
   const out: Record<string, unknown> = {
     app: BRAND.name,
@@ -29,13 +29,24 @@ export async function exportAll(db: SQLiteDatabase) {
   return JSON.stringify(out, null, 2);
 }
 
-/** Permanently erases every record on this phone. */
+/** Children first, so foreign keys are satisfied while deleting. */
+const ERASE_ORDER = ['ritual_logs', 'events', 'joy_items', 'rituals', 'moods', 'daily_stats', 'letters', 'care_tasks', 'contacts', 'checkins', 'boundaries', 'settings'] as const;
+
+/**
+ * Permanently erases every record on this phone.
+ * Resolves once the records are gone; throws only if nothing was erased.
+ */
 export async function eraseAll(db: SQLiteDatabase) {
   await db.withTransactionAsync(async () => {
-    // children first so foreign keys are satisfied
-    for (const t of ['ritual_logs', 'events', 'joy_items', 'rituals', 'moods', 'daily_stats', 'letters', 'care_tasks', 'contacts', 'checkins', 'boundaries', 'settings']) {
+    for (const t of ERASE_ORDER) {
       await db.execAsync(`DELETE FROM ${t}`);
     }
   });
-  await db.execAsync('VACUUM');
+  // The records are gone at this point. Also scrub leftovers from the file itself;
+  // if this tidy-up fails, the erase has still happened.
+  try {
+    await db.execAsync('PRAGMA wal_checkpoint(TRUNCATE); VACUUM; PRAGMA wal_checkpoint(TRUNCATE);');
+  } catch {
+    // best effort
+  }
 }

@@ -11,6 +11,7 @@ import { EveryoneFirstSheet } from '@/components/EveryoneFirstSheet';
 import { useKindNote } from '@/components/KindNote';
 import { BurnoutSheet, ContactSheet, ReviewSheet, ScaleRow, TaskSheet } from '@/components/CareSheets';
 import { useLoad } from '@/lib/useLoad';
+import { andSyncReminders } from '@/lib/reminders';
 import { eventWhen } from '@/lib/dates';
 import { kindOf, type EventKind } from '@/content/kinds';
 import { logEveryoneFirst } from '@/db/home';
@@ -38,6 +39,9 @@ import { colors, fonts, radius, space } from '@/theme';
 
 type Tab = 'me' | 'caring' | 'support';
 
+/** How many caregiving journal entries to show before "Show all". */
+const JOURNAL_PREVIEW = 3;
+
 export default function Care() {
   const { data, error, reload, act } = useLoad(loadCare);
   const kindNote = useKindNote();
@@ -51,6 +55,7 @@ export default function Care() {
   const [review, setReview] = useState(false);
   const [everyone, setEveryone] = useState(false);
   const [boundaryText, setBoundaryText] = useState('');
+  const [allJournal, setAllJournal] = useState(false);
 
   if (error) return <LoadFailed what="Care & Balance" error={error} onRetry={reload} />;
   if (!data) return <Screen>{null}</Screen>;
@@ -87,7 +92,7 @@ export default function Care() {
     const s = new Date();
     s.setMinutes(s.getMinutes() + 5, 0, 0);
     const e = new Date(s.getTime() + minutes * 60000);
-    if (await act((db) => saveEvent(db, { title: `${minutes}-minute break for me`, kind: 'rest', start: s, end: e, notes: '' }))) {
+    if (await act(andSyncReminders((db) => saveEvent(db, { title: `${minutes}-minute break for me`, kind: 'rest', start: s, end: e, notes: '' })))) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       kindNote.show(`${minutes} minutes, all yours, starting in 5. Enjoy!`);
     }
@@ -280,12 +285,21 @@ export default function Care() {
                 {data.journal.length === 0 ? (
                   <Txt variant="caption">Your private space for the big days, the funny moments and everything in between.</Txt>
                 ) : (
-                  data.journal.map((j) => (
-                    <Pressable key={j.id} onPress={() => router.push({ pathname: '/letter/[id]', params: { id: String(j.id) } })} accessibilityRole="button" style={{ paddingVertical: 8 }}>
-                      <Txt variant="caption">{stamp(j.created_at)}</Txt>
-                      <Txt variant="body" numberOfLines={2}>{j.body}</Txt>
-                    </Pressable>
-                  ))
+                  <>
+                    {(allJournal ? data.journal : data.journal.slice(0, JOURNAL_PREVIEW)).map((j) => (
+                      <Pressable key={j.id} onPress={() => router.push({ pathname: '/letter/[id]', params: { id: String(j.id) } })} accessibilityRole="button" style={{ paddingVertical: 8 }}>
+                        <Txt variant="caption">{stamp(j.created_at)}</Txt>
+                        <Txt variant="body" numberOfLines={2}>{j.body}</Txt>
+                      </Pressable>
+                    ))}
+                    {data.journal.length > JOURNAL_PREVIEW && (
+                      <TextLink
+                        label={allJournal ? 'Show fewer' : `Show all ${data.journal.length} entries`}
+                        onPress={() => setAllJournal((v) => !v)}
+                        style={{ paddingTop: space.sm, alignSelf: 'flex-start' }}
+                      />
+                    )}
+                  </>
                 )}
               </Paper>
             </View>
@@ -332,8 +346,8 @@ export default function Care() {
       <EventSheet
         draft={eventDraft}
         kinds={eventKinds}
-        onSave={async (d) => { if (await act((db) => saveEvent(db, d))) setEventDraft(null); }}
-        onDelete={async (id) => { if (await act((db) => deleteEvent(db, id))) setEventDraft(null); }}
+        onSave={async (d) => { if (await act(andSyncReminders((db) => saveEvent(db, d)))) setEventDraft(null); }}
+        onDelete={async (id) => { if (await act(andSyncReminders((db) => deleteEvent(db, id)))) setEventDraft(null); }}
         onClose={() => setEventDraft(null)}
       />
       <TaskSheet
@@ -348,7 +362,12 @@ export default function Care() {
         onDelete={async (id) => { if (await act((db) => deleteContact(db, id))) setContactDraft(null); }}
         onClose={() => setContactDraft(null)}
       />
-      <BurnoutSheet visible={burnout} onSave={async (count) => { await act((db) => saveCheckin(db, 'burnout', { count })); }} onClose={() => setBurnout(false)} />
+      <BurnoutSheet
+        visible={burnout}
+        onSave={async (count) => { await act((db) => saveCheckin(db, 'burnout', { count })); }}
+        onClose={() => setBurnout(false)}
+        onSupport={() => { setBurnout(false); setTab('support'); }}
+      />
       <ReviewSheet
         visible={review}
         onSave={async (r) => { if (await act((db) => saveCheckin(db, 'weekly_review', r))) { setReview(false); kindNote.show('Review saved. Here’s to a lovely week ahead.'); } }}

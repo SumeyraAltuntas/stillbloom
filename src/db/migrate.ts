@@ -5,9 +5,6 @@ const DATABASE_VERSION = 4;
 
 // Everything lives in a single on-device SQLite file. Nothing is sent anywhere.
 const SCHEMA_V1 = `
-PRAGMA journal_mode = WAL;
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,
   value TEXT
@@ -119,26 +116,32 @@ CREATE TABLE IF NOT EXISTS boundaries (
 `;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
+  // Connection settings. These can't run inside a transaction, so they come first.
+  await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
-  let version = row?.user_version ?? 0;
-  if (version >= DATABASE_VERSION) {
-    await db.execAsync('PRAGMA foreign_keys = ON;');
-    return;
-  }
-  if (version === 0) {
-    await db.execAsync(SCHEMA_V1);
-    await seed(db);
-    version = 1;
-  }
-  if (version === 1) {
-    await db.execAsync(SCHEMA_V2);
-    version = 2;
-  }
-  if (version === 2) {
-    await db.execAsync(SCHEMA_V3);
-  }
-  // v4 moves sample letters into the library. Existing letters may have been personalized.
-  await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
+  const from = row?.user_version ?? 0;
+  if (from >= DATABASE_VERSION) return;
+
+  // All steps and the new version number commit together. If the app is closed halfway,
+  // nothing is half-applied and the next launch simply starts over from `from`.
+  await db.withTransactionAsync(async () => {
+    let version = from;
+    if (version === 0) {
+      await db.execAsync(SCHEMA_V1);
+      await seed(db);
+      version = 1;
+    }
+    if (version === 1) {
+      await db.execAsync(SCHEMA_V2);
+      version = 2;
+    }
+    if (version === 2) {
+      await db.execAsync(SCHEMA_V3);
+    }
+    // v4 moves sample letters into the library. Existing letters may have been personalized.
+    await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
+  });
 }
 
 async function seed(db: SQLiteDatabase) {

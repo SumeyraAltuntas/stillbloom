@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { Button, PageTitle, Screen, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
@@ -23,6 +23,14 @@ import { libraryLetter, type LibraryLetter } from '@/content/library';
 import { BRAND } from '@/content/brand';
 import { colors, fonts, space } from '@/theme';
 
+function toDraft(l: Letter): LetterDraft {
+  return { id: l.id, kind: l.kind, title: l.title ?? '', body: l.body, openWhen: l.open_when ?? '' };
+}
+
+function sameDraft(a: LetterDraft, b: LetterDraft) {
+  return a.kind === b.kind && a.title === b.title && a.body === b.body && a.openWhen === b.openWhen;
+}
+
 export default function LetterScreen() {
   const db = useSQLiteContext();
   const params = useLocalSearchParams<{ id: string; kind?: string; title?: string }>();
@@ -30,27 +38,49 @@ export default function LetterScreen() {
   const lib = libraryLetter(params.id);
   const [letter, setLetter] = useState<Letter | null>(null);
   const [mode, setMode] = useState<'read' | 'edit'>(isNew ? 'edit' : 'read');
-  const [d, setD] = useState<LetterDraft>({
+  const [blank] = useState<LetterDraft>(() => ({
     kind: (params.kind as LetterKind) || 'journal',
     title: params.title ?? '',
     body: '',
     openWhen: '',
-  });
+  }));
+  const [d, setD] = useState<LetterDraft>(blank);
   const [customTopic, setCustomTopic] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  // Unsaved words are precious: ask before leaving them behind.
+  const baseline = letter ? toDraft(letter) : blank;
+  const dirty = mode === 'edit' && !sameDraft(d, baseline);
+  const [discarding, setDiscarding] = useState(false);
+  const allowLeave = usePreventRemove(dirty && !discarding, ({ repeat }) => {
+    Alert.alert('Discard this entry?', 'Your words haven’t been saved yet.', [
+      { text: 'Keep writing', style: 'cancel' },
+      {
+        text: 'Discard',
+        style: 'destructive',
+        onPress: () => {
+          setDiscarding(true); // per the hook's docs: stop preventing, then repeat the blocked action
+          repeat();
+        },
+      },
+    ]);
+  });
 
   useEffect(() => {
     if (isNew || lib) return;
     let alive = true;
-    getLetter(db, Number(params.id)).then((l) => {
-      if (!alive) return;
-      if (!l) return setMissing(true);
-      setLetter(l);
-      setD({ id: l.id, kind: l.kind, title: l.title ?? '', body: l.body, openWhen: l.open_when ?? '' });
-      setCustomTopic(!!l.open_when && !openWhenTopics.includes(l.open_when));
-    });
+    getLetter(db, Number(params.id))
+      .then((l) => {
+        if (!alive) return;
+        if (!l) return setMissing(true);
+        setLetter(l);
+        setD(toDraft(l));
+        setCustomTopic(!!l.open_when && !openWhenTopics.includes(l.open_when));
+      })
+      .catch(() => alive && setLoadFailed(true));
     return () => {
       alive = false;
     };
@@ -67,6 +97,7 @@ export default function LetterScreen() {
     setBusy(true);
     try {
       await saveLetter(db, d);
+      allowLeave();
       router.back();
     } catch {
       setError('That did not save. Please try again.');
@@ -78,6 +109,7 @@ export default function LetterScreen() {
     if (d.id == null) return;
     try {
       await deleteLetter(db, d.id);
+      allowLeave();
       router.back();
     } catch {
       setError('That did not delete. Please try again.');
@@ -85,6 +117,15 @@ export default function LetterScreen() {
   }
 
   if (lib) return <LibraryRead lib={lib} />;
+
+  if (loadFailed) {
+    return (
+      <Screen header>
+        <PageTitle title="Couldn’t open this entry" />
+        <Txt variant="body">Something went wrong while opening it. Your entry is still saved. Please go back and try again.</Txt>
+      </Screen>
+    );
+  }
 
   if (missing) {
     return (
@@ -165,7 +206,19 @@ export default function LetterScreen() {
 
         {error && <ErrorText>{error}</ErrorText>}
         <Button title="Save" onPress={save} disabled={busy} />
-        {!isNew && letter && <Button title="Cancel" kind="ghost" onPress={() => setMode('read')} />}
+        {!isNew && letter && (
+          <Button
+            title="Cancel"
+            kind="ghost"
+            onPress={() => {
+              // Throw away unsaved changes so they don't come back on the next Edit.
+              setD(toDraft(letter));
+              setCustomTopic(!!letter.open_when && !openWhenTopics.includes(letter.open_when));
+              setError(null);
+              setMode('read');
+            }}
+          />
+        )}
         {!isNew && <DeleteConfirm what="entry" onDelete={remove} />}
         <Txt variant="caption" style={{ textAlign: 'center' }}>Private. Stored only on this phone.</Txt>
       </Screen>

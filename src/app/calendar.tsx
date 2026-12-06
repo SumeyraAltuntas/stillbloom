@@ -8,6 +8,7 @@ import { addDays, dayKey } from '@/lib/dates';
 import { eventKinds, kindOf } from '@/content/kinds';
 import { deleteEvent, eventsBetween, newDraft, saveEvent, toDraft, type EventDraft, type EventFull } from '@/db/events';
 import { setJoyStatus } from '@/db/joy';
+import { andSyncReminders } from '@/lib/reminders';
 import { colors, fonts, radius, space } from '@/theme';
 
 function gridFor(month: Date) {
@@ -46,12 +47,12 @@ export default function Calendar() {
   }, [month, reload]);
 
   async function onSave(d: EventDraft) {
-    if (!(await act((db) => saveEvent(db, d)))) return;
+    if (!(await act(andSyncReminders((db) => saveEvent(db, d))))) return;
     setDraft(null);
     setSelected(dayKey(d.start));
   }
   async function onDelete(id: number) {
-    if (await act((db) => deleteEvent(db, id))) setDraft(null);
+    if (await act(andSyncReminders((db) => deleteEvent(db, id)))) setDraft(null);
   }
 
   return (

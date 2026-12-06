@@ -58,16 +58,19 @@ export async function loadCare(db: SQLiteDatabase): Promise<CareData> {
     todayWellbeing: wb ? parse<Wellbeing>(wb.data) : null,
     lastReview: review && reviewData ? { day: review.day, data: reviewData } : null,
     lastBurnout: burnout && burnoutData ? { day: burnout.day, count: burnoutData.count } : null,
-    journal: journal.slice(0, 3),
+    journal,
   };
 }
 
 export async function saveCheckin(db: SQLiteDatabase, kind: 'wellbeing' | 'weekly_review' | 'burnout', data: object) {
-  if (kind === 'wellbeing') {
-    // one wellbeing check-in per day: replace today's
-    await db.runAsync("DELETE FROM checkins WHERE kind = 'wellbeing' AND day = ?", dayKey());
-  }
-  await db.runAsync('INSERT INTO checkins (day, kind, data) VALUES (?, ?, ?)', dayKey(), kind, JSON.stringify(data));
+  const day = dayKey();
+  // One transaction: today's earlier wellbeing answer is only replaced if the new one is saved.
+  await db.withTransactionAsync(async () => {
+    if (kind === 'wellbeing') {
+      await db.runAsync("DELETE FROM checkins WHERE kind = 'wellbeing' AND day = ?", day);
+    }
+    await db.runAsync('INSERT INTO checkins (day, kind, data) VALUES (?, ?, ?)', day, kind, JSON.stringify(data));
+  });
 }
 
 export function reviewDue(last: { day: string } | null) {

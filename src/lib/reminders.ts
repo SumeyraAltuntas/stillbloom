@@ -74,8 +74,29 @@ const breakLines = [
   'Treat time: tea, sunshine or a favorite song?',
 ];
 
-/** Clears and re-creates every Ma reminder from the saved preferences. */
-export async function rescheduleAll(db: SQLiteDatabase) {
+// Only one reschedule runs at a time; overlapping requests wait their turn.
+let queue: Promise<unknown> = Promise.resolve();
+
+/** Clears and re-creates every reminder from the saved preferences. Resolves to how many were scheduled. */
+export function rescheduleAll(db: SQLiteDatabase): Promise<number> {
+  const run = queue.then(() => scheduleAll(db));
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+/**
+ * Wraps a calendar change so its reminders update right after it saves.
+ * A reminder problem never turns a successful save into a failure.
+ */
+export function andSyncReminders<T>(mutation: (db: SQLiteDatabase) => Promise<T>) {
+  return async (db: SQLiteDatabase) => {
+    const result = await mutation(db);
+    rescheduleAll(db).catch(() => {});
+    return result;
+  };
+}
+
+async function scheduleAll(db: SQLiteDatabase) {
   const prefs = await loadPrefs(db);
   await Notifications.cancelAllScheduledNotificationsAsync();
   if (!anyOn(prefs)) return 0;
@@ -114,20 +135,18 @@ export async function rescheduleAll(db: SQLiteDatabase) {
     // iOS keeps at most 64 pending reminders, so only schedule the next few weeks.
     const now = new Date();
     const until = new Date(now.getTime() + 30 * 86400000);
-    const events = await db.getAllAsync<{ title: string; kind: string; start_at: string }>(
-      'SELECT title, kind, start_at FROM events WHERE start_at > ? AND start_at < ? ORDER BY start_at LIMIT ?',
+    const events = await db.getAllAsync<{ kind: string; start_at: string }>(
+      'SELECT kind, start_at FROM events WHERE start_at > ? AND start_at < ? ORDER BY start_at LIMIT ?',
       now.toISOString(), until.toISOString(), Math.max(0, 60 - jobs.length),
     );
     for (const e of events) {
       const at = new Date(new Date(e.start_at).getTime() - prefs.events.minutesBefore * 60000);
       if (at <= now) continue;
-      // Caregiving details stay off the lock screen.
+      // Lock screens are public: never show what the event is, only that something is coming up.
       const body =
-        e.kind === 'caregiving'
-          ? `A caregiving appointment in ${prefs.events.minutesBefore} minutes.`
-          : e.kind === 'joy'
-            ? `Something lovely soon: ${e.title}`
-            : `Coming up in ${prefs.events.minutesBefore} minutes: ${e.title}`;
+        e.kind === 'joy'
+          ? 'Something lovely is coming up soon.'
+          : `Something on your calendar in ${prefs.events.minutesBefore} minutes.`;
       add(BRAND.name, body, { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at });
     }
   }

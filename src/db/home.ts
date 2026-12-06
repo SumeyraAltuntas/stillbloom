@@ -52,7 +52,7 @@ export async function loadHome(db: SQLiteDatabase): Promise<HomeData> {
   return {
     name,
     mood: moodRow?.mood ?? null,
-    // your own letter first; otherwise Ma's ready-written one
+    // your own letter first; otherwise the app's ready-written one
     comfortLetter: topic ? { id: letter ? String(letter.id) : topic === 'overwhelmed' ? 'lib-ow-overwhelmed' : 'lib-ow-exhausted', topic } : null,
   };
 }
@@ -92,10 +92,6 @@ export async function toggleRitual(db: SQLiteDatabase, ritualId: number, done: b
   } else {
     await db.runAsync('DELETE FROM ritual_logs WHERE ritual_id = ? AND day = ?', ritualId, dayKey());
   }
-}
-
-export async function planJoy(db: SQLiteDatabase, id: number) {
-  await db.runAsync("UPDATE joy_items SET status = 'planned' WHERE id = ?", id);
 }
 
 export async function logEveryoneFirst(db: SQLiteDatabase, action: string, accepted: boolean) {

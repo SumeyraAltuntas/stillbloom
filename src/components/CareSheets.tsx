@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import {
   burnoutSigns,
   validateContact,
@@ -84,7 +84,18 @@ export function ContactSheet({
   );
 }
 
-export function BurnoutSheet({ visible, onSave, onClose }: { visible: boolean; onSave: (count: number) => Promise<void>; onClose: () => void }) {
+export function BurnoutSheet({
+  visible,
+  onSave,
+  onClose,
+  onSupport,
+}: {
+  visible: boolean;
+  onSave: (count: number) => Promise<void>;
+  onClose: () => void;
+  /** Opens the person's own support network. */
+  onSupport: () => void;
+}) {
   const [checked, setChecked] = useState<Set<number>>(new Set());
   const [result, setResult] = useState<number | null>(null);
   const toggle = (i: number) => {
@@ -122,13 +133,13 @@ export function BurnoutSheet({ visible, onSave, onClose }: { visible: boolean; o
           />
         </>
       ) : (
-        <ReflectionResult count={result} hopeless={checked.has(burnoutSigns.length - 1)} onClose={onClose} />
+        <ReflectionResult count={result} hopeless={checked.has(burnoutSigns.length - 1)} onClose={onClose} onSupport={onSupport} />
       )}
     </Sheet>
   );
 }
 
-function ReflectionResult({ count, hopeless, onClose }: { count: number; hopeless: boolean; onClose: () => void }) {
+function ReflectionResult({ count, hopeless, onClose, onSupport }: { count: number; hopeless: boolean; onClose: () => void; onSupport: () => void }) {
   return (
     <View style={{ gap: space.lg }}>
       <Txt variant="title">Thanks for checking in with you.</Txt>
@@ -147,9 +158,9 @@ function ReflectionResult({ count, hopeless, onClose }: { count: number; hopeles
         <View style={styles.help}>
           <Txt variant="label" style={{ color: colors.charcoal }}>You don’t have to carry this alone</Txt>
           <Txt variant="body">
-            Whenever you would like someone kind to talk to, you can call or text 988, any time, day or night.
+            Reach out to someone you trust today: a friend, your doctor, a counselor, or one of your people. Saying it out loud can make it lighter.
           </Txt>
-          <Button title="Talk to someone · 988" small kind="secondary" style={{ alignSelf: 'flex-start' }} onPress={() => Linking.openURL('tel:988')} />
+          <Button title="See my people" small kind="secondary" style={{ alignSelf: 'flex-start' }} onPress={onSupport} />
         </View>
       )}
       <Txt variant="caption">Just for you, saved privately on this phone.</Txt>

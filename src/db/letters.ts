@@ -102,11 +102,7 @@ export async function deleteLetter(db: SQLiteDatabase, id: number) {
   await db.runAsync('DELETE FROM letters WHERE id = ?', id);
 }
 
-export async function openWhenFor(db: SQLiteDatabase, topic: string) {
-  return db.getFirstAsync<Letter>("SELECT * FROM letters WHERE kind = 'open_when' AND open_when = ? ORDER BY RANDOM() LIMIT 1", topic);
-}
-
-// Favorite affirmations from Ma's library, stored as a small list of ids.
+// Favorite affirmations from the app's library, stored as a small list of ids.
 export async function getFavorites(db: SQLiteDatabase): Promise<string[]> {
   const r = await db.getFirstAsync<{ value: string | null }>("SELECT value FROM settings WHERE key = 'fav_affirmations'");
   try {

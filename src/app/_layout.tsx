@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
-import { AppState, View } from 'react-native';
+import { AppState, Pressable, Text, View } from 'react-native';
 import {
   useFonts,
   CormorantGaramond_500Medium,
@@ -59,7 +59,7 @@ const nativeHeader = {
 };
 
 export default function RootLayout() {
-  const [loaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     CormorantGaramond_500Medium,
     CormorantGaramond_500Medium_Italic,
     CormorantGaramond_600SemiBold,
@@ -70,11 +70,13 @@ export default function RootLayout() {
     Caveat_700Bold,
   });
 
+  // If the fonts can't load, carry on with the system font rather than waiting forever.
+  const ready = fontsLoaded || fontError != null;
   useEffect(() => {
-    if (loaded) SplashScreen.hideAsync().catch(() => {});
-  }, [loaded]);
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
 
-  if (!loaded) return <View style={{ flex: 1, backgroundColor: colors.ivory }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: colors.ivory }} />;
 
   return (
     <SQLiteProvider databaseName="ma.db" onInit={migrateDbIfNeeded}>
@@ -92,5 +94,27 @@ export default function RootLayout() {
       <LaunchIntro />
       </KindNoteProvider>
     </SQLiteProvider>
+  );
+}
+
+/**
+ * Shown if something unexpected breaks while drawing a screen, instead of closing the app.
+ * Uses plain system text on purpose, so it works even if fonts or the database are the problem.
+ */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.ivory, justifyContent: 'center', padding: 32, gap: 12 }}>
+      <Text style={{ fontSize: 26, color: colors.charcoal, fontWeight: '500' }}>Something went wrong.</Text>
+      <Text style={{ fontSize: 16, lineHeight: 23, color: colors.charcoal }}>
+        Your entries are safe on this phone. Please try again.
+      </Text>
+      <Pressable
+        onPress={retry}
+        accessibilityRole="button"
+        style={{ alignSelf: 'flex-start', marginTop: 8, backgroundColor: colors.forest, borderRadius: 999, paddingHorizontal: 24, minHeight: 46, justifyContent: 'center' }}
+      >
+        <Text style={{ color: colors.ivory, fontSize: 16, fontWeight: '500' }}>Try again</Text>
+      </Pressable>
+    </View>
   );
 }

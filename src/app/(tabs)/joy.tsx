@@ -9,6 +9,7 @@ import { useKindNote } from '@/components/KindNote';
 import { JoySheet } from '@/components/JoySheet';
 import { ErrorText, money, parseMoney, Segment, Sheet } from '@/components/form';
 import { useLoad } from '@/lib/useLoad';
+import { andSyncReminders } from '@/lib/reminders';
 import { eventWhen } from '@/lib/dates';
 import { joyCategories, joyCategoryOf, joyStatuses, type JoyStatus } from '@/content/kinds';
 import { deleteJoy, loadJoy, saveJoy, setBudget, setJoyStatus, type JoyDraft, type JoyItem } from '@/db/joy';
@@ -65,12 +66,12 @@ export default function Joy() {
     Haptics.selectionAsync();
   }
   async function onSave(d: JoyDraft, eventId: number | null) {
-    if (!(await act((db) => saveJoy(db, d, eventId)))) return;
+    if (!(await act(andSyncReminders((db) => saveJoy(db, d, eventId))))) return;
     setDraft(null);
     if (d.status === 'completed') kindNote.show('Saved to your memories.');
   }
   async function onDelete(id: number) {
-    if (await act((db) => deleteJoy(db, id))) setDraft(null);
+    if (await act(andSyncReminders((db) => deleteJoy(db, id)))) setDraft(null);
   }
   async function quick(i: JoyItem, s: JoyStatus) {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

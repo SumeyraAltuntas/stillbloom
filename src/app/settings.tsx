@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Share, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import * as Notifications from 'expo-notifications';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useKindNote } from '@/components/KindNote';
 import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
@@ -85,13 +86,16 @@ export default function Settings() {
     setErasing(true);
     try {
       await eraseAll(db);
-      await rescheduleAll(db);
-      router.dismissAll();
-      router.replace('/welcome');
     } catch {
+      // The erase runs as one transaction, so a failure here really did leave everything in place.
       setErasing(false);
-      kindNote.show('Erasing didn’t finish. Your data is unchanged. Please try again.');
+      kindNote.show('Erasing didn’t finish, so nothing was deleted. Please try again.');
+      return;
     }
+    // Everything is erased. Clear reminders too, both upcoming and already delivered.
+    await Promise.allSettled([rescheduleAll(db), Notifications.dismissAllNotificationsAsync()]);
+    router.dismissAll();
+    router.replace('/welcome');
   }
 
   return (
@@ -153,7 +157,7 @@ export default function Settings() {
             </>
           )}
 
-          <Toggle label="Appointments & plans" hint="Before calendar events. Caregiving details stay hidden on the lock screen." value={prefs.events.on} onChange={(on) => update({ ...prefs, events: { ...prefs.events, on } })} />
+          <Toggle label="Appointments & plans" hint="Before calendar events. Titles never show on the lock screen." value={prefs.events.on} onChange={(on) => update({ ...prefs, events: { ...prefs.events, on } })} />
           {prefs.events.on && (
             <Segment<'15' | '30' | '60'>
               options={[{ key: '15', label: '15 min' }, { key: '30', label: '30 min' }, { key: '60', label: '1 hour' }]}
@@ -171,7 +175,7 @@ export default function Settings() {
         <Paper style={{ gap: space.sm }}>
           <Txt variant="body">Everything in {BRAND.name} is stored only on this iPhone. There is no account, no cloud sync and no analytics.</Txt>
           <Txt variant="caption">
-            {BRAND.name} is a gentle companion for everyday care. It isn’t a medical record or medical advice, and it isn’t built for urgent situations: for those, call 911, or call or text 988 to talk with someone.
+            {BRAND.name} is a gentle companion for everyday care. It isn’t a medical record or medical advice, and it isn’t meant for emergencies. If you ever need urgent help, please contact your local emergency services.
           </Txt>
         </Paper>
       </View>
