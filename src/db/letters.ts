@@ -49,7 +49,15 @@ function escapeLike(q: string) {
   return q.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
-export async function listLetters(db: SQLiteDatabase, opts: { kind?: LetterKind | null; q?: string; includeCare?: boolean }) {
+/** How many entries the Letters list shows at a time. */
+export const LETTER_PAGE = 50;
+/** Characters of each entry loaded for list previews; the full text loads when an entry opens. */
+const PREVIEW_CHARS = 400;
+
+export async function listLetters(
+  db: SQLiteDatabase,
+  opts: { kind?: LetterKind | null; q?: string; includeCare?: boolean; preview?: boolean; limit?: number },
+) {
   const where: string[] = [];
   const args: (string | number)[] = [];
   if (opts.kind) {
@@ -64,8 +72,11 @@ export async function listLetters(db: SQLiteDatabase, opts: { kind?: LetterKind 
     const like = `%${escapeLike(q)}%`;
     args.push(like, like, like);
   }
+  // Search always covers the full text; previews just keep the list light after years of writing.
+  const columns = opts.preview ? `id, kind, title, substr(body, 1, ${PREVIEW_CHARS}) AS body, open_when, created_at, updated_at` : '*';
+  if (opts.limit != null) args.push(opts.limit);
   return db.getAllAsync<Letter>(
-    `SELECT * FROM letters ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC, id DESC`,
+    `SELECT ${columns} FROM letters ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC, id DESC${opts.limit != null ? ' LIMIT ?' : ''}`,
     ...args,
   );
 }

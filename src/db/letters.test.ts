@@ -23,3 +23,17 @@ test('an empty entry is not saved', () => {
   expect(validateLetter({ kind: 'journal', title: '', body: '   ', openWhen: '' })).not.toBeNull();
   expect(validateLetter({ kind: 'journal', title: '', body: 'hello', openWhen: '' })).toBeNull();
 });
+
+test('the list loads previews in pages, while search still covers the full text', async () => {
+  const db = testDb();
+  await migrateDbIfNeeded(db);
+  const long = 'a'.repeat(1000) + ' hidden-word';
+  await saveLetter(db, { kind: 'journal', title: '', body: long, openWhen: '' });
+  for (let i = 0; i < 5; i++) await saveLetter(db, { kind: 'journal', title: '', body: `entry ${i}`, openWhen: '' });
+
+  const page = await listLetters(db, { preview: true, limit: 3 });
+  expect(page).toHaveLength(3);
+  const found = await listLetters(db, { q: 'hidden-word', preview: true });
+  expect(found).toHaveLength(1);
+  expect(found[0].body.length).toBe(400);
+});

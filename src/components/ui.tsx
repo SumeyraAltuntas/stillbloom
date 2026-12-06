@@ -35,8 +35,25 @@ const variants: Record<Variant, TextStyle> = {
   hand: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.hand },
 };
 
+/**
+ * How far each style may grow with the iPhone's text size setting. Reading text grows the most;
+ * headlines are already large, so they grow less and layouts stay intact.
+ */
+const maxScale: Record<Variant, number> = {
+  display: 1.4,
+  title: 1.4,
+  heading: 1.5,
+  quote: 1.6,
+  body: 2,
+  label: 2,
+  caption: 2,
+  link: 2,
+  button: 1.8,
+  hand: 2,
+};
+
 export function Txt({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {
-  return <Text maxFontSizeMultiplier={1.6} {...rest} style={[variants[variant], style]} />;
+  return <Text maxFontSizeMultiplier={maxScale[variant]} {...rest} style={[variants[variant], style]} />;
 }
 
 /**
@@ -126,11 +143,11 @@ export function TextLink({ label, style, ...rest }: Omit<PressableProps, 'childr
 }
 
 /** Shown when a screen's saved data could not be opened. */
-export function LoadFailed({ what, error, onRetry }: { what: string; error: string; onRetry: () => void }) {
+export function LoadFailed({ what, onRetry }: { what: string; onRetry: () => void }) {
   return (
     <Screen>
       <Txt variant="title">Something went wrong.</Txt>
-      <Txt variant="body">We could not open {what}: {error}</Txt>
+      <Txt variant="body">We couldn’t open {what} just now. Your entries are safe on this iPhone. Please try again.</Txt>
       <Button title="Try again" onPress={onRetry} style={{ alignSelf: 'flex-start' }} />
     </Screen>
   );

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import Svg, { Path } from 'react-native-svg';
-import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
+import { Button, Screen, SectionLabel, TextLink, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
 import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Sprig, StarMark } from '@/components/icons';
@@ -11,7 +11,7 @@ import { useLoad } from '@/lib/useLoad';
 import { useDebounced } from '@/lib/useDebounced';
 import { dayOfYear } from '@/lib/dates';
 import { affirmations as libraryAffirmations, journalPrompts, loveLetters, openWhenLetters } from '@/content/library';
-import { getFavorites, kindLabel, letterKinds, listLetters, stamp, toggleFavorite, type Letter, type LetterKind } from '@/db/letters';
+import { getFavorites, kindLabel, LETTER_PAGE, letterKinds, listLetters, stamp, toggleFavorite, type Letter, type LetterKind } from '@/db/letters';
 import { BRAND } from '@/content/brand';
 import { colors, fonts, radius, space } from '@/theme';
 
@@ -21,10 +21,12 @@ export default function Letters() {
   const [kind, setKind] = useState<LetterKind | null>(null);
   const [typed, setTyped] = useState('');
   const q = useDebounced(typed, 250); // search once typing pauses
+  const [shown, setShown] = useState(LETTER_PAGE);
   const { data, error, reload, act } = useLoad(async (db) => {
     const [list, ownOpenWhen, ownAffirmations, favorites] = await Promise.all([
-      listLetters(db, { kind, q }),
-      listLetters(db, { kind: 'open_when' }),
+      // One extra row tells us whether there are more to show.
+      listLetters(db, { kind, q, preview: true, limit: shown + 1 }),
+      listLetters(db, { kind: 'open_when', preview: true }),
       listLetters(db, { kind: 'affirmation' }),
       getFavorites(db),
     ]);
@@ -33,7 +35,7 @@ export default function Letters() {
 
   useEffect(() => {
     reload();
-  }, [kind, q, reload]);
+  }, [kind, q, shown, reload]);
 
   const [affIndex, setAffIndex] = useState(() => dayOfYear());
   const [favOnly, setFavOnly] = useState(false);
@@ -183,13 +185,13 @@ export default function Letters() {
           ))}
         </ScrollView>
 
-        {error && <Txt variant="caption">Could not load your letters: {error}</Txt>}
+        {error && <Txt variant="caption">We couldn’t load your letters just now. They’re safe on this iPhone; please try again.</Txt>}
 
         {data && (data.list.length > 0 || q || kind) && (
           <>
             <TextInput
               value={typed}
-              onChangeText={setTyped}
+              onChangeText={(t) => { setTyped(t); setShown(LETTER_PAGE); }}
               placeholder="Search your words"
               placeholderTextColor={colors.muted}
               style={styles.search}
@@ -198,9 +200,9 @@ export default function Letters() {
               returnKeyType="search"
             />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space.page }} contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.page }}>
-              <Filter label="All" on={!kind} onPress={() => setKind(null)} />
+              <Filter label="All" on={!kind} onPress={() => { setKind(null); setShown(LETTER_PAGE); }} />
               {letterKinds.map((k) => (
-                <Filter key={k.key} label={k.plural} on={kind === k.key} onPress={() => setKind(kind === k.key ? null : k.key)} />
+                <Filter key={k.key} label={k.plural} on={kind === k.key} onPress={() => { setKind(kind === k.key ? null : k.key); setShown(LETTER_PAGE); }} />
               ))}
             </ScrollView>
           </>
@@ -217,9 +219,12 @@ export default function Letters() {
           </View>
         ) : (
           <View style={{ gap: space.md }}>
-            {data.list.map((l) => (
+            {data.list.slice(0, shown).map((l) => (
               <EntryCard key={l.id} l={l} />
             ))}
+            {data.list.length > shown && (
+              <TextLink label="Show more" onPress={() => setShown((n) => n + LETTER_PAGE)} style={{ alignSelf: 'center', paddingVertical: space.sm }} />
+            )}
           </View>
         )}
       </View>
@@ -279,7 +284,7 @@ function EnvelopeCard({ e }: { e: Envelope }) {
       )}
       {/* The section title already says "Open when…", so each envelope shows just its moment. */}
       {/* No auto-shrink: iOS can draw nothing when it can't fit. Pick a size by length instead. */}
-      <Txt style={[styles.topic, topicSize(e.topic)]} numberOfLines={3}>
+      <Txt style={[styles.topic, topicSize(e.topic)]} numberOfLines={3} maxFontSizeMultiplier={1.25}>
         {e.topic.charAt(0).toUpperCase() + e.topic.slice(1)}
       </Txt>
     </Pressable>

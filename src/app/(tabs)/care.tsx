@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Button, LoadFailed, Screen, SectionLabel, TextLink, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
@@ -10,10 +10,10 @@ import { EventSheet } from '@/components/EventSheet';
 import { EveryoneFirstSheet } from '@/components/EveryoneFirstSheet';
 import { useKindNote } from '@/components/KindNote';
 import { BurnoutSheet, ContactSheet, ReviewSheet, ScaleRow, TaskSheet } from '@/components/CareSheets';
+import { CaregivingTab, EventList, SupportTab } from '@/components/CareTabs';
 import { useLoad } from '@/lib/useLoad';
 import { andSyncReminders } from '@/lib/reminders';
-import { eventWhen } from '@/lib/dates';
-import { kindOf, type EventKind } from '@/content/kinds';
+import type { EventKind } from '@/content/kinds';
 import { logEveryoneFirst } from '@/db/home';
 import { deleteEvent, newDraft, saveEvent, toDraft, type EventDraft, type EventFull } from '@/db/events';
 import { stamp } from '@/db/letters';
@@ -30,22 +30,27 @@ import {
   saveContact,
   saveTask,
   toggleTask,
-  type Contact,
   type ContactDraft,
   type TaskDraft,
   type Wellbeing,
 } from '@/db/care';
 import { colors, fonts, radius, space } from '@/theme';
 
-type Tab = 'me' | 'caring' | 'support';
-
-/** How many caregiving journal entries to show before "Show all". */
-const JOURNAL_PREVIEW = 3;
+const TABS = ['me', 'caring', 'support'] as const;
+type Tab = (typeof TABS)[number];
 
 export default function Care() {
   const { data, error, reload, act } = useLoad(loadCare);
   const kindNote = useKindNote();
-  const [tab, setTab] = useState<Tab>('me');
+  // Other screens can open Care on a specific tab (for example Home's gentle check-in).
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const requested = TABS.find((t) => t === params.tab);
+  const [chosenTab, setChosenTab] = useState<Tab>('me');
+  const tab = requested ?? chosenTab;
+  function setTab(t: Tab) {
+    setChosenTab(t);
+    if (requested) router.setParams({ tab: undefined });
+  }
   const [wb, setWb] = useState<Partial<Wellbeing>>({});
   const [eventDraft, setEventDraft] = useState<EventDraft | null>(null);
   const [eventKinds, setEventKinds] = useState<EventKind[]>(['caregiving']);
@@ -55,18 +60,13 @@ export default function Care() {
   const [review, setReview] = useState(false);
   const [everyone, setEveryone] = useState(false);
   const [boundaryText, setBoundaryText] = useState('');
-  const [allJournal, setAllJournal] = useState(false);
 
-  if (error) return <LoadFailed what="Care & Balance" error={error} onRetry={reload} />;
+  if (error) return <LoadFailed what="Care & Balance" onRetry={reload} />;
   if (!data) return <Screen>{null}</Screen>;
 
   const current: Partial<Wellbeing> = { ...(data.todayWellbeing ?? {}), ...wb };
   const wbComplete = current.energy != null && current.stress != null && current.support != null;
   const wbDirty = Object.keys(wb).length > 0;
-  const openTasks = data.tasks.filter((t) => !t.done);
-  const doneTasks = data.tasks.filter((t) => t.done);
-  const backups = data.contacts.filter((c) => c.is_backup);
-  const network = data.contacts.filter((c) => !c.is_backup);
 
   function openEvent(kinds: EventKind[], title = '', start?: Date) {
     setEventKinds(kinds);
@@ -230,117 +230,19 @@ export default function Care() {
         )}
 
         {tab === 'caring' && (
-          <>
-            <Txt variant="caption">For the person you care for. Kept separate from your own wellbeing.</Txt>
-            {/* Tasks */}
-            <View>
-              <SectionLabel action={<TextLink label="+ Add" onPress={() => setTaskDraft({ title: '', recipient: data.tasks[0]?.recipient ?? '', due: null })} />}>
-                Caregiving tasks
-              </SectionLabel>
-              <Paper style={{ paddingVertical: space.sm }}>
-                {openTasks.length === 0 && <Txt variant="caption" style={{ paddingVertical: space.md }}>All clear! Nothing on the list.</Txt>}
-                {openTasks.map((t) => (
-                  <View key={t.id} style={styles.taskRow}>
-                    <Pressable
-                      onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); act((db) => toggleTask(db, t.id, true)); }}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: false }}
-                      accessibilityLabel={`Mark done: ${t.title}`}
-                      hitSlop={8}
-                      style={styles.box}
-                    />
-                    <Pressable style={{ flex: 1 }} onPress={() => setTaskDraft({ id: t.id, title: t.title, recipient: t.recipient ?? '', due: t.due_at ? new Date(t.due_at) : null })} accessibilityRole="button" accessibilityLabel={`Edit ${t.title}`}>
-                      <Txt variant="body">{t.title}</Txt>
-                      {(t.recipient || t.due_at) && (
-                        <Txt variant="caption">{[t.recipient, t.due_at ? eventWhen(t.due_at) : null].filter(Boolean).join(' · ')}</Txt>
-                      )}
-                    </Pressable>
-                  </View>
-                ))}
-                {doneTasks.length > 0 && (
-                  <View style={styles.doneRow}>
-                    <Txt variant="caption">{doneTasks.length} done</Txt>
-                    <TextLink label="Clear done" onPress={() => act(clearDoneTasks)} />
-                  </View>
-                )}
-              </Paper>
-            </View>
-
-            {/* Caregiving appointments */}
-            <View>
-              <SectionLabel action={<TextLink label="+ Add" onPress={() => openEvent(['caregiving'])} />}>Caregiving appointments</SectionLabel>
-              <Paper>
-                <EventList events={data.careEvents} empty="No caregiving appointments coming up." onPress={editEvent} />
-              </Paper>
-            </View>
-
-            {/* Care journal */}
-            <View>
-              <SectionLabel
-                action={<TextLink label="+ Write" onPress={() => router.push({ pathname: '/letter/[id]', params: { id: 'new', kind: 'care_journal' } })} />}
-              >
-                Private caregiving journal
-              </SectionLabel>
-              <Paper>
-                {data.journal.length === 0 ? (
-                  <Txt variant="caption">Your private space for the big days, the funny moments and everything in between.</Txt>
-                ) : (
-                  <>
-                    {(allJournal ? data.journal : data.journal.slice(0, JOURNAL_PREVIEW)).map((j) => (
-                      <Pressable key={j.id} onPress={() => router.push({ pathname: '/letter/[id]', params: { id: String(j.id) } })} accessibilityRole="button" style={{ paddingVertical: 8 }}>
-                        <Txt variant="caption">{stamp(j.created_at)}</Txt>
-                        <Txt variant="body" numberOfLines={2}>{j.body}</Txt>
-                      </Pressable>
-                    ))}
-                    {data.journal.length > JOURNAL_PREVIEW && (
-                      <TextLink
-                        label={allJournal ? 'Show fewer' : `Show all ${data.journal.length} entries`}
-                        onPress={() => setAllJournal((v) => !v)}
-                        style={{ paddingTop: space.sm, alignSelf: 'flex-start' }}
-                      />
-                    )}
-                  </>
-                )}
-              </Paper>
-            </View>
-          </>
+          <CaregivingTab
+            tasks={data.tasks}
+            careEvents={data.careEvents}
+            journal={data.journal}
+            onCompleteTask={(id) => act((db) => toggleTask(db, id, true))}
+            onClearDone={() => act(clearDoneTasks)}
+            onEditTask={setTaskDraft}
+            onAddEvent={() => openEvent(['caregiving'])}
+            onEditEvent={editEvent}
+          />
         )}
 
-        {tab === 'support' && (
-          <>
-            <Txt variant="caption">Your crew: the people who cheer you on and step in so you can have a day off.</Txt>
-            <View>
-              <SectionLabel action={<TextLink label="+ Add" onPress={() => setContactDraft({ name: '', role: '', phone: '', isBackup: true, notes: '' })} />}>
-                Backup caregivers
-              </SectionLabel>
-              <Paper>
-                {backups.length === 0 ? (
-                  <Txt variant="caption">Who could step in so you can enjoy a day off? Even one name is a win.</Txt>
-                ) : (
-                  backups.map((c) => <ContactRow key={c.id} c={c} onEdit={() => setContactDraft(toContactDraft(c))} />)
-                )}
-              </Paper>
-            </View>
-            <View>
-              <SectionLabel action={<TextLink label="+ Add" onPress={() => setContactDraft({ name: '', role: '', phone: '', isBackup: false, notes: '' })} />}>
-                Support network
-              </SectionLabel>
-              <Paper>
-                {network.length === 0 ? (
-                  <Txt variant="caption">Friends, family, neighbors, your doctor, your group chat. Your favorite people.</Txt>
-                ) : (
-                  network.map((c) => <ContactRow key={c.id} c={c} onEdit={() => setContactDraft(toContactDraft(c))} />)
-                )}
-              </Paper>
-            </View>
-            <Paper>
-              <Txt variant="label" style={{ color: colors.charcoal }}>You deserve support too</Txt>
-              <Txt variant="body" style={{ marginTop: 6 }}>
-                Leaning on others is a strength. A friend, your doctor, a counselor or a caregiver group can make the load feel lighter, and remind you that you are not alone.
-              </Txt>
-            </Paper>
-          </>
-        )}
+        {tab === 'support' && <SupportTab contacts={data.contacts} onEditContact={setContactDraft} />}
       </Screen>
 
       <EventSheet
@@ -381,9 +283,6 @@ export default function Care() {
   );
 }
 
-function toContactDraft(c: Contact): ContactDraft {
-  return { id: c.id, name: c.name, role: c.role ?? '', phone: c.phone ?? '', isBackup: !!c.is_backup, notes: c.notes ?? '' };
-}
 
 function WellbeingReply({ w, onBreak, onSupport }: { w: Wellbeing; onBreak: () => void; onSupport: () => void }) {
   const low = w.energy <= 2 || w.stress >= 4;
@@ -407,49 +306,8 @@ function WellbeingReply({ w, onBreak, onSupport }: { w: Wellbeing; onBreak: () =
   );
 }
 
-function EventList({ events, empty, onPress }: { events: EventFull[]; empty: string; onPress: (e: EventFull) => void }) {
-  if (events.length === 0) return <Txt variant="caption" style={{ marginTop: space.md }}>{empty}</Txt>;
-  return (
-    <View style={{ marginTop: space.sm }}>
-      {events.map((e) => (
-        <Pressable key={e.id} onPress={() => onPress(e)} accessibilityRole="button" accessibilityLabel={`${e.title}, ${eventWhen(e.start_at)}`} style={styles.eventRow}>
-          <View style={[styles.bar, { backgroundColor: kindOf(e.kind).color }]} />
-          <View style={{ flex: 1 }}>
-            <Txt variant="body" style={{ fontFamily: fonts.sansMedium }}>{e.title}</Txt>
-            <Txt variant="caption">{eventWhen(e.start_at)}</Txt>
-          </View>
-        </Pressable>
-      ))}
-    </View>
-  );
-}
 
-/** Keeps only digits and "+", so tel: and sms: links always work. */
-function dialable(phone: string) {
-  return phone.replace(/[^0-9+]/g, '');
-}
 
-function ContactRow({ c, onEdit }: { c: Contact; onEdit: () => void }) {
-  return (
-    <View style={styles.contact}>
-      <Pressable style={{ flex: 1 }} onPress={onEdit} accessibilityRole="button" accessibilityLabel={`Edit ${c.name}`}>
-        <Txt variant="body" style={{ fontFamily: fonts.sansMedium }}>{c.name}</Txt>
-        {c.role ? <Txt variant="caption">{c.role}</Txt> : null}
-        {c.notes ? <Txt variant="caption" numberOfLines={1}>{c.notes}</Txt> : null}
-      </Pressable>
-      {c.phone && (
-        <View style={{ flexDirection: 'row', gap: space.sm }}>
-          <Pressable onPress={() => Linking.openURL(`sms:${dialable(c.phone!)}`)} accessibilityRole="button" accessibilityLabel={`Text ${c.name}`} style={styles.callBtn}>
-            <Txt variant="link">Text</Txt>
-          </Pressable>
-          <Pressable onPress={() => Linking.openURL(`tel:${dialable(c.phone!)}`)} accessibilityRole="button" accessibilityLabel={`Call ${c.name}`} style={[styles.callBtn, { backgroundColor: colors.forest }]}>
-            <Txt variant="caption" style={{ color: colors.ivory, fontFamily: fonts.sansMedium }}>Call</Txt>
-          </Pressable>
-        </View>
-      )}
-    </View>
-  );
-}
 
 
 const styles = StyleSheet.create({
@@ -468,11 +326,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.charcoal,
   },
-  taskRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10, minHeight: 48 },
-  box: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: colors.control, backgroundColor: colors.paper },
-  doneRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  eventRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 8, minHeight: 44 },
-  bar: { width: 4, height: 32, borderRadius: 2 },
-  contact: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 10 },
-  callBtn: { borderWidth: 1, borderColor: colors.forest, borderRadius: radius.pill, paddingHorizontal: space.md, minHeight: 34, justifyContent: 'center' },
 });

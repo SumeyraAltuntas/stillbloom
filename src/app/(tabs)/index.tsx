@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View } from 'react-native';
-import { Link, Redirect } from 'expo-router';
+import { Link, Redirect, router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { LoadFailed, Screen, Txt } from '@/components/ui';
+import { Button, LoadFailed, Screen, TextLink, Txt } from '@/components/ui';
 import { CalendarIcon, SlidersIcon, SparkleIcon, SunPosition } from '@/components/icons';
 import { BreathingWelcome } from '@/components/BreathingWelcome';
 import { MoodPicker } from '@/components/MoodPicker';
 import { useLoad } from '@/lib/useLoad';
 import { littleLuxuries, moodReplies } from '@/content/messages';
-import { dayOfYear, greeting, longDate } from '@/lib/dates';
-import { loadHome, setMood } from '@/db/home';
+import { dayOfYear, greeting, longDate, dayKey } from '@/lib/dates';
+import { loadHome, setMood, setSetting } from '@/db/home';
 import { colors, fonts, radius, space } from '@/theme';
 
 const AWAY_MS = 60 * 60 * 1000;
@@ -33,7 +33,7 @@ export default function Home() {
     return () => sub.remove();
   }, []);
 
-  if (error) return <LoadFailed what="your saved data" error={error} onRetry={reload} />;
+  if (error) return <LoadFailed what="your saved data" onRetry={reload} />;
   if (!data) return <Screen>{null}</Screen>;
   if (!data.onboarded) return <Redirect href="/welcome" />;
 
@@ -83,6 +83,21 @@ export default function Home() {
               <Txt variant="caption" style={styles.link}>Read a letter</Txt>
             </Pressable>
           </Link>
+        )}
+
+        {data.offerSupport && (
+          <View style={styles.support} accessibilityRole="summary">
+            <Txt variant="label" style={{ color: colors.forest }}>A gentle check-in</Txt>
+            <Txt variant="title">You’ve been carrying a lot lately.</Txt>
+            <Txt variant="body">
+              You don’t have to hold it all alone. Reach out to one of your people, or take a few quiet minutes just for you.
+            </Txt>
+            <View style={styles.supportActions}>
+              <Button title="See my people" small onPress={() => router.navigate({ pathname: '/care', params: { tab: 'support' } })} />
+              <Button title="Take a break" small kind="secondary" onPress={() => router.navigate({ pathname: '/care', params: { tab: 'me' } })} />
+            </View>
+            <TextLink label="Not today" onPress={() => act((db) => setSetting(db, 'support_hidden_on', dayKey()))} style={{ alignSelf: 'flex-start' }} />
+          </View>
         )}
 
         <View style={styles.note}>
@@ -145,6 +160,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.paper,
   },
+  support: { backgroundColor: colors.sageSoft, borderRadius: radius.md, padding: space.lg, gap: space.sm },
+  supportActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
   note: { backgroundColor: colors.roseSoft, borderRadius: radius.md, padding: space.lg, gap: space.sm },
   letter: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   link: { color: colors.forest, fontFamily: fonts.sansMedium },

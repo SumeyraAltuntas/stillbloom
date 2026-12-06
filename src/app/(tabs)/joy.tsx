@@ -34,7 +34,7 @@ export default function Joy() {
   const [budgetText, setBudgetText] = useState('');
   const [budgetError, setBudgetError] = useState<string | null>(null);
 
-  if (error) return <LoadFailed what="your Joy Edit" error={error} onRetry={reload} />;
+  if (error) return <LoadFailed what="your Joy Edit" onRetry={reload} />;
   if (!data) return <Screen>{null}</Screen>;
 
   const visible = data.items.filter((i) => i.status === status && (!cat || i.category === cat));

@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { dayKey, lastNDays } from '@/lib/dates';
+import { needsGentleSupport } from '@/lib/support';
 
 export type RitualToday = {
   id: number;
@@ -26,6 +27,8 @@ export type HomeData = {
   name: string | null;
   mood: number | null;
   comfortLetter: { id: string; topic: string } | null;
+  /** Several heavy days in a row: gently offer the person's own support (hidden for today if dismissed). */
+  offerSupport: boolean;
 };
 
 export async function getSetting(db: SQLiteDatabase, key: string) {
@@ -51,6 +54,12 @@ export async function loadHome(db: SQLiteDatabase): Promise<HomeData> {
   const onboarded = (await getSetting(db, 'onboarded')) === '1' || name != null;
   const moodRow = await db.getFirstAsync<{ mood: number }>('SELECT mood FROM moods WHERE day = ?', today);
 
+  const recentDays = lastNDays(4).map((d) => dayKey(d));
+  const recent = await db.getAllAsync<{ day: string; mood: number }>(
+    `SELECT day, mood FROM moods WHERE day IN (${recentDays.map(() => '?').join(',')})`,
+    ...recentDays,
+  );
+
   // When today feels heavy, surface a letter you wrote for exactly this moment.
   const topic = moodRow?.mood === 5 ? 'overwhelmed' : moodRow?.mood === 4 ? 'exhausted' : null;
   const letter = topic
@@ -63,6 +72,7 @@ export async function loadHome(db: SQLiteDatabase): Promise<HomeData> {
     mood: moodRow?.mood ?? null,
     // your own letter first; otherwise the app's ready-written one
     comfortLetter: topic ? { id: letter ? String(letter.id) : topic === 'overwhelmed' ? 'lib-ow-overwhelmed' : 'lib-ow-exhausted', topic } : null,
+    offerSupport: topic != null && (await getSetting(db, 'support_hidden_on')) !== today && needsGentleSupport(recent, recentDays),
   };
 }
 
