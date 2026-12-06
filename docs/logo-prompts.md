@@ -26,3 +26,26 @@ Update this monogram icon, keeping the same elegant style and colors:
 3. Make the terracotta (#C47A5A) four-pointed star about 40% bigger and tuck it closer to the top-right end of the S, like a glint of light.
 4. Background warm ivory (#F7F5F0) filling the whole square edge to edge, no rounded corners, no text, no border.
 Keep it minimal, refined and premium, like a high-end wellness journal brand, with a gentle, welcoming warmth.
+
+# Dark mode scenes (evening versions)
+
+Upload the original scene into ChatGPT with each prompt, one at a time:
+- Rituals: assets/editorial/originals/scenes-v2/rituals.jpg
+- Joy: assets/editorial/originals/scenes-v3/joy.jpg
+- Letters: assets/editorial/originals/scenes-v2/letters.jpg
+- Care: assets/editorial/originals/scenes-v2/care.jpg
+
+## Shared rules (already included in every prompt)
+Same character, pose, clothes, objects and composition. Same soft watercolor and colored-pencil style. Only the time of day changes to a cozy evening. Edges fade softly into a flat, warm near-black (#1D1C1A) with no border, so it blends into a dark app page. Wide landscape, same proportions as the original. No text.
+
+## Rituals (evening)
+Recreate this exact illustration as a cozy evening version. Keep the same girl, curly bun, cream knit sweater, watering can, small potted plant, ivy shelf, books, flower cup, window and curtain, in the same positions and the same soft watercolor and colored-pencil style. Change only the lighting: it is early evening, the window shows a deep blue dusk sky with one or two soft stars, and a warm lamp glow lights her face and the plant in gentle golden tones. The background is a muted dusky plum and deep blue, and every edge fades softly into a flat warm near-black (#1D1C1A) with no border or frame. Keep it calm, warm and hopeful, never gloomy. Wide landscape, same proportions as the original. No text.
+
+## Joy (evening)
+Recreate this exact illustration as a magical evening version. Keep the same girl, curly bun, coral sweater, her raised finger with the small butterfly, and the meadow flowers, in the same positions and the same soft watercolor and colored-pencil style. Change only the lighting: a soft twilight sky in dusky plum and deep blue with a few gentle stars, the butterfly softly glowing like a firefly, and a few tiny warm fireflies over the meadow. Her face is lit with a warm, gentle glow. Every edge fades softly into a flat warm near-black (#1D1C1A) with no border or frame. Joyful and dreamy, never dark or spooky. Wide landscape, same proportions as the original. No text.
+
+## Letters (evening)
+Recreate this exact illustration as a cozy evening version. Keep the same girl, curly bun, lavender sweater, the open letter and red envelope, books, teacup, flowers in the jar and the candle, in the same positions and the same soft watercolor and colored-pencil style. Change only the lighting: it is evening, and the lit candle casts a warm golden glow across her face, the letter and the table. The background is a soft dusky plum and deep blue, and every edge fades softly into a flat warm near-black (#1D1C1A) with no border or frame. Tender and warm, never sad. Wide landscape, same proportions as the original. No text.
+
+## Care (evening)
+Recreate this exact illustration as a cozy evening version. Keep the same girl, curly bun, cream sweater, lavender knit blanket, mug, cushions, flowers, candle and window, in the same positions and the same soft watercolor and colored-pencil style. Change only the lighting: it is a calm evening, the window shows a deep blue night sky with a soft crescent moon and a few stars, and the candle and a warm lamp glow light her and the blanket in gentle golden tones. The background is a muted dusky plum and deep blue, and every edge fades softly into a flat warm near-black (#1D1C1A) with no border or frame. Restful and safe, never gloomy. Wide landscape, same proportions as the original. No text.

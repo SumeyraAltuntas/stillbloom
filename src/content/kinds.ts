@@ -1,8 +1,9 @@
+import type { ColorValue } from 'react-native';
 import { colors } from '@/theme';
 
 export type EventKind = 'personal' | 'selfcare' | 'joy' | 'caregiving' | 'rest' | 'important';
 
-export const eventKinds: { key: EventKind; label: string; color: string }[] = [
+export const eventKinds: { key: EventKind; label: string; color: ColorValue }[] = [
   { key: 'personal', label: 'Personal', color: colors.taupe },
   { key: 'selfcare', label: 'Self-care', color: colors.sage },
   { key: 'joy', label: 'Joy', color: colors.terracotta },
@@ -27,7 +28,7 @@ export type JoyCategory =
   | 'Places to Visit'
   | 'Solo Dates';
 
-export const joyCategories: { key: JoyCategory; label: string; color: string }[] = [
+export const joyCategories: { key: JoyCategory; label: string; color: ColorValue }[] = [
   { key: 'Experiences', label: 'Experiences', color: colors.terracotta },
   { key: 'Food & Dining', label: 'Food & Dining', color: colors.butter },
   { key: 'Little Gifts', label: 'Little Gifts', color: colors.blush },

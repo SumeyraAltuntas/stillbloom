@@ -74,7 +74,7 @@ export function LaunchIntro() {
       <Animated.View style={[styles.sun, glowStyle]}>
         <View style={[styles.glow, { width: 300, height: 300, backgroundColor: colors.blush, opacity: 0.35 }]} />
         <View style={[styles.glow, { width: 230, height: 230, backgroundColor: colors.butter, opacity: 0.55 }]} />
-        <View style={[styles.glow, { width: 150, height: 150, backgroundColor: '#F6D9C6' }]} />
+        <View style={[styles.glow, { width: 150, height: 150, backgroundColor: colors.peach }]} />
       </Animated.View>
 
       <View>

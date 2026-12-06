@@ -1,5 +1,6 @@
 import { ReactNode, useState } from 'react';
 import {
+  useColorScheme,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -8,11 +9,12 @@ import {
   StyleSheet,
   TextInput,
   View,
+  type ColorValue,
   type TextInputProps,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts, radius, space } from '@/theme';
+import { colors, fonts, radius, space, usePalette } from '@/theme';
 import { Button, Txt } from './ui';
 
 /**
@@ -84,7 +86,7 @@ export function Field({
 
 export function ErrorText({ children }: { children: ReactNode }) {
   return (
-    <Txt variant="caption" style={{ color: '#8A5A5C' }} accessibilityLiveRegion="polite">
+    <Txt variant="caption" style={{ color: colors.danger }} accessibilityLiveRegion="polite">
       {children}
     </Txt>
   );
@@ -97,7 +99,7 @@ export function Chips<T extends string>({
   onChange,
 }: {
   label?: string;
-  options: { key: T; label: string; color?: string }[];
+  options: { key: T; label: string; color?: ColorValue }[];
   value: T | null;
   onChange: (v: T) => void;
 }) {
@@ -183,6 +185,8 @@ export function DateTimeField({
   withTime?: boolean;
   optional?: boolean;
 }) {
+  const pal = usePalette();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   if (!value) {
     return (
       <View style={{ gap: space.sm }}>
@@ -210,8 +214,8 @@ export function DateTimeField({
           value={value}
           mode="date"
           display="compact"
-          accentColor={colors.forest}
-          themeVariant="light"
+          accentColor={pal.forest}
+          themeVariant={scheme}
           onValueChange={(_e, d) => {
             const next = new Date(value);
             next.setFullYear(d.getFullYear(), d.getMonth(), d.getDate());
@@ -223,8 +227,8 @@ export function DateTimeField({
             value={value}
             mode="time"
             display="compact"
-            accentColor={colors.forest}
-            themeVariant="light"
+            accentColor={pal.forest}
+            themeVariant={scheme}
             minuteInterval={5}
             onValueChange={(_e, d) => {
               const next = new Date(value);
@@ -251,7 +255,7 @@ export function DeleteConfirm({ what, onDelete }: { what: string; onDelete: () =
     <View style={styles.confirm}>
       <Txt variant="caption" style={{ color: colors.charcoal }}>Delete this {what}? This can’t be undone.</Txt>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Button title="Delete" small onPress={onDelete} style={{ backgroundColor: '#8A5A5C' }} />
+        <Button title="Delete" small onPress={onDelete} style={{ backgroundColor: colors.danger }} />
         <Button title="Keep it" small kind="secondary" onPress={() => setAsking(false)} />
       </View>
     </View>

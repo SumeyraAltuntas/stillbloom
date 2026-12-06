@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type ColorValue, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, radius, shadow, space } from '@/theme';
 
 /** An elegant softly tinted card. */
@@ -25,8 +25,8 @@ export function Stamp({
 }: {
   width?: number;
   height?: number;
-  fill?: string;
-  border?: string;
+  fill?: ColorValue;
+  border?: ColorValue;
   children: ReactNode;
 }) {
   return (

@@ -104,7 +104,7 @@ function KindNote({ text, onDone }: { text: string | null; onDone: () => void })
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 10 },
   note: {
-    backgroundColor: '#FFFBEF',
+    backgroundColor: colors.note,
     paddingHorizontal: space.xl,
     paddingVertical: space.md,
     maxWidth: '85%',

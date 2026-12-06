@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import * as Notifications from 'expo-notifications';
@@ -14,7 +14,7 @@ import { BackupError, restoreBackup, saveBackup } from '@/lib/backup';
 import { canLock, lockMethodName, saveAppLock, useAppLockEnabled, verifyOwner } from '@/lib/appLock';
 import { askPermission, defaultPrefs, loadPrefs, permissionStatus, rescheduleAll, savePrefs, type ReminderPrefs } from '@/lib/reminders';
 import { BRAND } from '@/content/brand';
-import { colors, fonts, radius, space } from '@/theme';
+import { colors, fonts, radius, space, usePalette } from '@/theme';
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -244,7 +244,7 @@ export default function Settings() {
           accessibilityLabelledBy="eraseLabel"
           accessibilityLabel="Type ERASE to confirm"
         />
-        <Button title="Erase all my data" onPress={doErase} disabled={confirmText.trim() !== 'ERASE' || erasing} style={{ backgroundColor: '#8A5A5C' }} />
+        <Button title="Erase all my data" onPress={doErase} disabled={confirmText.trim() !== 'ERASE' || erasing} style={{ backgroundColor: colors.danger }} />
       </Paper>
 
       <Txt variant="caption" style={{ textAlign: 'center', marginTop: space.lg }}>{BRAND.name} · {BRAND.tagline}</Txt>
@@ -253,10 +253,12 @@ export default function Settings() {
 }
 
 function TimeRow({ value, onChange }: { value: Date; onChange: (d: Date) => void }) {
+  const pal = usePalette();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
       <Txt variant="caption">At</Txt>
-      <DateTimePicker value={value} mode="time" display="compact" minuteInterval={5} accentColor={colors.forest} themeVariant="light" onValueChange={(_e, d) => onChange(d)} />
+      <DateTimePicker value={value} mode="time" display="compact" minuteInterval={5} accentColor={pal.forest} themeVariant={scheme} onValueChange={(_e, d) => onChange(d)} />
     </View>
   );
 }

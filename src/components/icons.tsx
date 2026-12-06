@@ -1,8 +1,8 @@
-import { Image } from 'react-native';
+import { Image, type ColorValue } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { colors } from '@/theme';
 
-type P = { color?: string; size?: number; strokeWidth?: number };
+type P = { color?: ColorValue; size?: number; strokeWidth?: number };
 const base = (size: number) => ({ width: size, height: size, viewBox: '0 0 24 24', fill: 'none' as const });
 
 export function CheckIcon({ color = colors.ivory, size = 14 }: P) {
@@ -17,12 +17,12 @@ export function GlassIcon({ filled, size = 28 }: { filled: boolean; size?: numbe
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       {filled && <Path d="M6.6 9h10.8l-1 10.2a1 1 0 0 1-1 .8H8.6a1 1 0 0 1-1-.8L6.6 9Z" fill={colors.sky} />}
-      <Path d="M5.5 4h13l-1.6 15.2a1 1 0 0 1-1 .8H8.1a1 1 0 0 1-1-.8L5.5 4Z" stroke={filled ? '#5E7F8C' : colors.taupe} strokeWidth={1.3} strokeLinejoin="round" />
+      <Path d="M5.5 4h13l-1.6 15.2a1 1 0 0 1-1 .8H8.1a1 1 0 0 1-1-.8L5.5 4Z" stroke={filled ? colors.water : colors.taupe} strokeWidth={1.3} strokeLinejoin="round" />
     </Svg>
   );
 }
 
-export function ChevronIcon({ dir, color = colors.forest, size = 18 }: { dir: 'up' | 'down'; color?: string; size?: number }) {
+export function ChevronIcon({ dir, color = colors.forest, size = 18 }: { dir: 'up' | 'down'; color?: ColorValue; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d={dir === 'up' ? 'm6 15 6-6 6 6' : 'm6 9 6 6 6-6'} stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
@@ -41,7 +41,7 @@ export function SunPosition({ size = 30, date = new Date() }: { size?: number; d
     <Svg width={size} height={size * 0.6} viewBox="0 0 30 18" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Path d="M4 15 A11 11 0 0 1 26 15" stroke={colors.line} strokeWidth={1.2} fill="none" strokeDasharray="1.5 2.5" strokeLinecap="round" />
       <Path d="M1 15.5h28" stroke={colors.taupe} strokeWidth={1} strokeLinecap="round" />
-      <Circle cx={day ? cx : 26} cy={day ? cy : 15} r={3.4} fill={day ? colors.butter : colors.lavender} stroke={day ? colors.terracotta : '#7D7696'} strokeWidth={1} />
+      <Circle cx={day ? cx : 26} cy={day ? cy : 15} r={3.4} fill={day ? colors.butter : colors.lavender} stroke={day ? colors.terracotta : colors.lavenderDeep} strokeWidth={1} />
     </Svg>
   );
 }

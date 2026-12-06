@@ -1,3 +1,4 @@
+import type { ColorValue } from 'react-native';
 import { colors } from '@/theme';
 
 export type Period = 'morning' | 'afternoon' | 'evening';
@@ -10,7 +11,7 @@ export const periods: { key: Period; label: string; hint: string }[] = [
 
 export type CategoryKey = 'hydration' | 'meals' | 'movement' | 'sleep' | 'rest' | 'personal';
 
-export const categories: { key: CategoryKey; label: string; color: string }[] = [
+export const categories: { key: CategoryKey; label: string; color: ColorValue }[] = [
   { key: 'hydration', label: 'Hydration', color: colors.sky },
   { key: 'meals', label: 'Nourishment', color: colors.butter },
   { key: 'movement', label: 'Movement', color: colors.sage },

@@ -105,7 +105,7 @@ export function BreathingWelcome({ name, onDone }: { name: string | null; onDone
       <View style={styles.circleBox} accessible accessibilityLabel={prompt} accessibilityLiveRegion="polite">
         <View style={[styles.glow, { width: 260, height: 260, opacity: 0.35 }]} />
         <Animated.View style={[styles.glow, { width: 230, height: 230, backgroundColor: colors.butter, opacity: 0.55, transform: [{ scale }] }]} />
-        <Animated.View style={[styles.glow, { width: 150, height: 150, backgroundColor: '#F6D9C6', transform: [{ scale }] }]} />
+        <Animated.View style={[styles.glow, { width: 150, height: 150, backgroundColor: colors.peach, transform: [{ scale }] }]} />
         <Txt variant="quote" style={styles.prompt}>{prompt}</Txt>
       </View>
       </View>

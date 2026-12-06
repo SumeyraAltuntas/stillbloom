@@ -18,7 +18,7 @@ import { KindNoteProvider } from '@/components/KindNote';
 import { LaunchIntro } from '@/components/LaunchIntro';
 import { migrateDbIfNeeded } from '@/db/migrate';
 import { rescheduleAll } from '@/lib/reminders';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, usePalette, type Palette } from '@/theme';
 
 // Keep the splash up until fonts are ready, then fade it away gently.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -47,19 +47,21 @@ function ReminderSync() {
 }
 
 /** The native iOS navigation bar: large serif title, swipe back, no hairline. */
-const nativeHeader = {
+const nativeHeader = (pal: Palette) => ({
   headerShown: true,
   headerLargeTitle: true,
-  headerStyle: { backgroundColor: colors.ivory },
-  headerLargeTitleStyle: { fontFamily: fonts.serif, color: colors.charcoal },
-  headerTitleStyle: { fontFamily: fonts.sansSemi, color: colors.charcoal },
-  headerTintColor: colors.forest,
+  headerStyle: { backgroundColor: pal.ivory },
+  headerLargeTitleStyle: { fontFamily: fonts.serif, color: pal.charcoal },
+  headerTitleStyle: { fontFamily: fonts.sansSemi, color: pal.charcoal },
+  headerTintColor: pal.forest,
   headerShadowVisible: false,
   headerLargeTitleShadowVisible: false,
   headerBackButtonDisplayMode: 'minimal' as const,
-};
+});
 
 export default function RootLayout() {
+  const pal = usePalette();
+  const header = nativeHeader(pal);
   const [fontsLoaded, fontError] = useFonts({
     CormorantGaramond_500Medium,
     CormorantGaramond_500Medium_Italic,
@@ -82,15 +84,15 @@ export default function RootLayout() {
   return (
     <SQLiteProvider databaseName="ma.db" onInit={migrateDbIfNeeded}>
       <KindNoteProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <ReminderSync />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ivory } }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: pal.ivory } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-        <Stack.Screen name="calendar" options={{ ...nativeHeader, title: 'Calendar' }} />
-        <Stack.Screen name="journey" options={{ ...nativeHeader, title: 'Your Journey' }} />
-        <Stack.Screen name="settings" options={{ ...nativeHeader, title: 'Settings' }} />
-        <Stack.Screen name="letter/[id]" options={{ ...nativeHeader, headerLargeTitle: false, title: '' }} />
+        <Stack.Screen name="calendar" options={{ ...header, title: 'Calendar' }} />
+        <Stack.Screen name="journey" options={{ ...header, title: 'Your Journey' }} />
+        <Stack.Screen name="settings" options={{ ...header, title: 'Settings' }} />
+        <Stack.Screen name="letter/[id]" options={{ ...header, headerLargeTitle: false, title: '' }} />
       </Stack>
       <LaunchIntro />
       <AppLock />

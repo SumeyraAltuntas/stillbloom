@@ -32,7 +32,7 @@ const variants: Record<Variant, TextStyle> = {
   link: { fontFamily: fonts.sansMedium, fontSize: 13, lineHeight: 18, color: colors.forest },
   button: { fontFamily: fonts.sansMedium, fontSize: 16, lineHeight: 20, letterSpacing: 0.1 },
   // A quiet supporting line under a heading (sans, so the serif stays special).
-  hand: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: '#55605A' },
+  hand: { fontFamily: fonts.sans, fontSize: 15, lineHeight: 22, color: colors.hand },
 };
 
 export function Txt({ variant = 'body', style, ...rest }: TextProps & { variant?: Variant }) {

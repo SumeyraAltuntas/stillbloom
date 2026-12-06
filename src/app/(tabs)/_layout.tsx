@@ -1,10 +1,11 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { colors } from '@/theme';
+import { usePalette } from '@/theme';
 
 // The system tab bar: SF Symbols, native selection behavior and, on iOS 26, Liquid Glass.
 export default function TabLayout() {
+  const pal = usePalette(); // native tab bar colors as plain strings, following light or dark mode
   return (
-    <NativeTabs tintColor={colors.forest} iconColor={{ default: colors.muted, selected: colors.forest }}>
+    <NativeTabs tintColor={pal.forest} iconColor={{ default: pal.muted, selected: pal.forest }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
         <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>

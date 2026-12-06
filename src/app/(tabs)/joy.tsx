@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, View, type ColorValue } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Button, LoadFailed, Screen, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
@@ -214,7 +214,7 @@ export default function Joy() {
       <Sheet visible={!!surprise} title="A little surprise" onClose={() => setSurprise(null)}>
         {surprise && (
           <View style={{ gap: space.lg }}>
-            <View style={[styles.surprise, { backgroundColor: '#F7EBE7' }]}>
+            <View style={[styles.surprise, { backgroundColor: colors.surprise }]}>
               <Txt variant="label" style={{ color: colors.terracottaText }}>{joyCategoryOf(surprise.category).label}</Txt>
               <Txt variant="display">{surprise.title}</Txt>
               {surprise.notes && <Txt variant="caption">{surprise.notes}</Txt>}
@@ -298,7 +298,7 @@ function Mini({ label, onPress, primary }: { label: string; onPress: () => void;
   );
 }
 
-function FilterChip({ label, color, on, onPress }: { label: string; color?: string; on: boolean; onPress: () => void }) {
+function FilterChip({ label, color, on, onPress }: { label: string; color?: ColorValue; on: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}

@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   envelope: {
     width: ENV_W,
     height: 148,
-    backgroundColor: '#F4EFDF',
+    backgroundColor: colors.envelope,
     borderRadius: radius.sm,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.taupe,
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
   loveCard: {
     width: 200,
     minHeight: 130,
-    backgroundColor: '#F3EAE4',
+    backgroundColor: colors.loveCard,
     borderRadius: radius.md,
     padding: space.lg,
     gap: 6,

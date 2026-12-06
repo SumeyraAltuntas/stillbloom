@@ -345,7 +345,7 @@ export default function Rituals() {
               accessibilityLabelledBy="reflection"
               accessibilityLabel="Reflection about today"
             />
-            {noteError && <Txt variant="caption" style={{ color: '#8A5A5C', marginTop: space.sm }}>{noteError}</Txt>}
+            {noteError && <Txt variant="caption" style={{ color: colors.danger, marginTop: space.sm }}>{noteError}</Txt>}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md }}>
               <Button title="Save note" small onPress={onSaveNote} disabled={note == null} />
               {noteSaved && note == null && <Txt variant="caption" style={{ color: colors.forest }}>Saved, just for you.</Txt>}

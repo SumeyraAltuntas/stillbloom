@@ -89,7 +89,7 @@ export default function Welcome() {
             onSubmitEditing={begin}
             maxLength={60}
           />
-          {error && <Txt variant="caption" style={{ color: '#8A5A5C' }} accessibilityLiveRegion="polite">{error}</Txt>}
+          {error && <Txt variant="caption" style={{ color: colors.danger }} accessibilityLiveRegion="polite">{error}</Txt>}
         </View>
 
         <Button title="Begin" onPress={begin} style={{ marginTop: space.sm }} />
