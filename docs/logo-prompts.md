@@ -49,3 +49,18 @@ Recreate this exact illustration as a cozy evening version. Keep the same girl, 
 
 ## Care (evening)
 Recreate this exact illustration as a cozy evening version. Keep the same girl, curly bun, cream sweater, lavender knit blanket, mug, cushions, flowers, candle and window, in the same positions and the same soft watercolor and colored-pencil style. Change only the lighting: it is a calm evening, the window shows a deep blue night sky with a soft crescent moon and a few stars, and the candle and a warm lamp glow light her and the blanket in gentle golden tones. The background is a muted dusky plum and deep blue, and every edge fades softly into a flat warm near-black (#1D1C1A) with no border or frame. Restful and safe, never gloomy. Wide landscape, same proportions as the original. No text.
+
+## All four at once (single prompt)
+
+I am uploading 4 watercolor illustrations from my app: Rituals (watering a plant), Joy (butterfly in a meadow), Letters (reading a letter), and Care (wrapped in a blanket). Please create a cozy EVENING version of each one for the app's dark mode. Make them one at a time, in that order, and wait for my OK before the next one.
+
+For every image:
+- Keep everything identical: the same girl, curly bun, face, sweater color, pose, objects, and composition, in the same soft watercolor and colored-pencil style.
+- Change ONLY the time of day to a calm, cozy evening: a dusky plum and deep blue sky or room, a few soft stars or a gentle moon where there is a window or sky, and warm golden lamp or candle light on her face and the main objects.
+- Rituals: warm lamp glow on her and the little plant, deep blue dusk in the window.
+- Joy: twilight meadow, the butterfly softly glowing, a few tiny warm fireflies.
+- Letters: the candle lit, casting a golden glow over her face and the letter.
+- Care: crescent moon in the window, candle and lamp glow on the lavender blanket.
+- Every edge fades softly into a flat, warm near-black (#1D1C1A), with no border, frame, or vignette line, so it blends seamlessly into a dark app background.
+- The mood stays warm, hopeful, and safe. Never gloomy, sad, or spooky.
+- Wide landscape, the same proportions as the original. No text.

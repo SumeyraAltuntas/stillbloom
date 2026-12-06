@@ -9,11 +9,11 @@ const stickers: Record<number, ImageSourcePropType> = {
 };
 
 /**
- * Each sticker has ~10% transparent space on its left and right. `flush` pulls the drawing
+ * Each sticker is centered with ~4% transparent space around it. `flush` pulls the drawing
  * back so its visible edge lines up with text on the same margin.
  */
 export function MoodArt({ mood, size, flush = false }: { mood: number; size: number; flush?: boolean }) {
-  const inset = Math.round(size * 0.1);
+  const inset = Math.round(size * 0.04);
   return (
     <Image
       source={stickers[mood]}

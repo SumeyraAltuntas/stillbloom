@@ -1,34 +1,40 @@
-import { Image, StyleSheet, useColorScheme, type ImageSourcePropType, type ImageStyle, type StyleProp } from 'react-native';
-import { colors, radius } from '@/theme';
-
-/** Daytime scenes, with edges painted out into the light page color. */
-const day = {
-  rituals: require('../../assets/editorial/rituals.jpg'),
-  joy: require('../../assets/editorial/joy.jpg'),
-  letters: require('../../assets/editorial/letters.jpg'),
-  care: require('../../assets/editorial/care.jpg'),
-};
-
-export type Scene = keyof typeof day;
+import { Image, StyleSheet, useColorScheme, type ImageStyle, type StyleProp } from 'react-native';
 
 /**
- * Evening scenes for dark mode, with edges painted out into the dark page color.
- * A scene without an evening version is shown as a framed print instead.
+ * Each scene has a daytime and an evening (dark mode) version. Both have their edges
+ * painted out into their page color, so they sit on the page with no frame.
+ * Full-size originals live in assets/editorial/originals/scenes-v4.
  */
-const evening: Partial<Record<Scene, ImageSourcePropType>> = {};
+const scenes = {
+  care: {
+    day: require('../../assets/editorial/care.jpg'),
+    night: require('../../assets/editorial/night/care.jpg'),
+  },
+  letters: {
+    day: require('../../assets/editorial/letters.jpg'),
+    night: require('../../assets/editorial/night/letters.jpg'),
+  },
+  joy: {
+    day: require('../../assets/editorial/joy.jpg'),
+    night: require('../../assets/editorial/night/joy.jpg'),
+  },
+  rituals: {
+    day: require('../../assets/editorial/rituals.jpg'),
+    night: require('../../assets/editorial/night/rituals.jpg'),
+  },
+};
+
+export type Scene = keyof typeof scenes;
 
 export function EditorialPhoto({ scene, height, style }: { scene: Scene; height?: number; style?: StyleProp<ImageStyle> }) {
-  const dark = useColorScheme() === 'dark';
-  const night = dark ? evening[scene] : undefined;
-  // Blended scenes sit on the page with no frame; a daytime scene in dark mode gets a soft frame.
-  const framed = dark && !night;
+  const mode = useColorScheme() === 'dark' ? 'night' : 'day';
   return (
     <Image
-      source={night ?? day[scene]}
+      source={scenes[scene][mode]}
       accessible={false}
       importantForAccessibility="no"
       resizeMode="cover"
-      style={[styles.photo, framed ? styles.framed : styles.blended, height != null && { height, aspectRatio: undefined }, style]}
+      style={[styles.photo, height != null && { height, aspectRatio: undefined }, style]}
     />
   );
 }
@@ -37,10 +43,7 @@ const styles = StyleSheet.create({
   photo: {
     width: '100%',
     height: undefined,
-    aspectRatio: 2.35,
+    aspectRatio: 21 / 9,
     maxHeight: 270,
   },
-  blended: { borderRadius: 0, backgroundColor: 'transparent' },
-  // A gently dimmed print with rounded corners, so a light picture sits calmly on a dark page.
-  framed: { borderRadius: radius.lg, backgroundColor: colors.cream, opacity: 0.92 },
 });

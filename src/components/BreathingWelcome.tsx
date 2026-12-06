@@ -36,7 +36,9 @@ function breathPulse(): [number, Haptics.ImpactFeedbackStyle][] {
 export function BreathingWelcome({ name, onDone }: { name: string | null; onDone: () => void }) {
   const insets = useSafeAreaInsets();
   const [scale] = useState(() => new Animated.Value(0.55));
-  const [fade] = useState(() => new Animated.Value(0));
+  // Starts fully opaque: at launch it waits hidden under the opening animation, so the app goes
+  // splash → breathing → home without Home flashing in between. It only fades on the way out.
+  const [fade] = useState(() => new Animated.Value(1));
   const [phase, setPhase] = useState<'in' | 'out' | 'ready'>('in');
   const [still, setStill] = useState(false);
   const stopped = useRef(false);
@@ -45,7 +47,6 @@ export function BreathingWelcome({ name, onDone }: { name: string | null; onDone
   useEffect(() => {
     if (!introDone) return;
     let timers: ReturnType<typeof setTimeout>[] = [];
-    Animated.timing(fade, { toValue: 1, duration: 500, useNativeDriver: true }).start();
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (reduce) {
         setStill(true);
