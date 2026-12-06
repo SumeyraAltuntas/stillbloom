@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-const DATABASE_VERSION = 4;
+export const DATABASE_VERSION = 4;
 
 // Everything lives in a single on-device SQLite file. Nothing is sent anywhere.
 const SCHEMA_V1 = `

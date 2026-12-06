@@ -21,6 +21,8 @@ export type JoyRow = { id: number; title: string; category: string; status: stri
 export type DaySummary = { day: string; date: Date; done: number; total: number; mood: number | null };
 
 export type HomeData = {
+  /** False until the person has been through the welcome screen. */
+  onboarded: boolean;
   name: string | null;
   mood: number | null;
   comfortLetter: { id: string; topic: string } | null;
@@ -38,9 +40,15 @@ export async function setSetting(db: SQLiteDatabase, key: string, value: string)
   );
 }
 
+export async function clearSetting(db: SQLiteDatabase, key: string) {
+  await db.runAsync('DELETE FROM settings WHERE key = ?', key);
+}
+
 export async function loadHome(db: SQLiteDatabase): Promise<HomeData> {
   const today = dayKey();
   const name = await getSetting(db, 'name');
+  // Older installs only stored a name, so a name also means onboarding is done.
+  const onboarded = (await getSetting(db, 'onboarded')) === '1' || name != null;
   const moodRow = await db.getFirstAsync<{ mood: number }>('SELECT mood FROM moods WHERE day = ?', today);
 
   // When today feels heavy, surface a letter you wrote for exactly this moment.
@@ -50,6 +58,7 @@ export async function loadHome(db: SQLiteDatabase): Promise<HomeData> {
     : null;
 
   return {
+    onboarded,
     name,
     mood: moodRow?.mood ?? null,
     // your own letter first; otherwise the app's ready-written one

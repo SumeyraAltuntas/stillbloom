@@ -33,7 +33,7 @@ function breathPulse(): [number, Haptics.ImpactFeedbackStyle][] {
 }
 
 /** A gentle one-breath welcome shown when the app opens. */
-export function BreathingWelcome({ name, onDone }: { name: string; onDone: () => void }) {
+export function BreathingWelcome({ name, onDone }: { name: string | null; onDone: () => void }) {
   const insets = useSafeAreaInsets();
   const [scale] = useState(() => new Animated.Value(0.55));
   const [fade] = useState(() => new Animated.Value(0));
@@ -86,8 +86,14 @@ export function BreathingWelcome({ name, onDone }: { name: string; onDone: () =>
 
       <View style={{ alignItems: 'center', gap: 6 }}>
         <Txt variant="display" style={{ textAlign: 'center' }} accessibilityRole="header">
-          {greeting()},{'\n'}
-          <Txt style={styles.name}>{name}.</Txt>
+          {name ? (
+            <>
+              {greeting()},{'\n'}
+              <Txt style={styles.name}>{name}.</Txt>
+            </>
+          ) : (
+            `${greeting()}.`
+          )}
         </Txt>
         <Txt variant="hand" style={{ textAlign: 'center' }}>Welcome back. This space is all yours.</Txt>
       </View>

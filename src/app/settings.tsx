@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Linking, Share, StyleSheet, TextInput, View } from 'react-native';
+import { Linking, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import * as Notifications from 'expo-notifications';
@@ -8,8 +8,9 @@ import { useKindNote } from '@/components/KindNote';
 import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
 import { Chips, ErrorText, Field, Segment, Toggle } from '@/components/form';
-import { getSetting, setSetting } from '@/db/home';
-import { eraseAll, exportAll } from '@/db/account';
+import { clearSetting, getSetting, setSetting } from '@/db/home';
+import { eraseAll } from '@/db/account';
+import { BackupError, restoreBackup, saveBackup } from '@/lib/backup';
 import { askPermission, defaultPrefs, loadPrefs, permissionStatus, rescheduleAll, savePrefs, type ReminderPrefs } from '@/lib/reminders';
 import { BRAND } from '@/content/brand';
 import { colors, fonts, radius, space } from '@/theme';
@@ -64,21 +65,32 @@ export default function Settings() {
 
   async function saveName() {
     const n = name.trim();
-    if (!n || n.length > 40) return;
+    if (n.length > 40) return;
     try {
-      await setSetting(db, 'name', n);
+      if (n) await setSetting(db, 'name', n);
+      else await clearSetting(db, 'name'); // a name is optional
       setNameSaved(true);
     } catch {
       kindNote.show('Your name didn’t save. Please try again.');
     }
   }
 
-  async function doExport() {
+  async function doBackup() {
     try {
-      const json = await exportAll(db);
-      await Share.share({ message: json, title: `${BRAND.name} export` });
+      await saveBackup(db);
     } catch {
-      kindNote.show('The export didn’t work. Please try again.');
+      kindNote.show('The backup didn’t work. Please try again.');
+    }
+  }
+
+  async function doRestore() {
+    try {
+      if (!(await restoreBackup(db))) return;
+      kindNote.show('Welcome back. Your backup is restored.');
+      router.dismissAll();
+      router.replace('/');
+    } catch (e) {
+      kindNote.show(e instanceof BackupError ? e.message : 'The backup couldn’t be restored, so nothing was changed.');
     }
   }
 
@@ -184,15 +196,18 @@ export default function Settings() {
       <View>
         <SectionLabel>Your data</SectionLabel>
         <Paper style={{ gap: space.md }}>
-          <Txt variant="caption">Export everything as text (JSON) you can save to Files, Notes or send to yourself.</Txt>
-          <Button title="Export my data" kind="secondary" onPress={doExport} />
+          <Txt variant="caption">
+            Save a backup file of everything to Files or iCloud Drive. You can restore it later, on this phone or a new one.
+          </Txt>
+          <Button title="Save a backup" kind="secondary" onPress={doBackup} />
+          <Button title="Restore from a backup" kind="ghost" onPress={doRestore} />
         </Paper>
       </View>
 
       <Paper style={{ gap: space.md }}>
         <Txt variant="heading">Erase everything</Txt>
         <Txt variant="caption" style={{ color: colors.charcoal }}>
-          This permanently deletes all rituals, moods, joys, letters, caregiving records, contacts and reminders from this phone. It cannot be undone. Consider exporting first.
+          This permanently deletes all rituals, moods, joys, letters, caregiving records, contacts and reminders from this phone. It cannot be undone. Consider saving a backup first.
         </Txt>
         <Txt variant="label" nativeID="eraseLabel">Type ERASE to confirm</Txt>
         <TextInput

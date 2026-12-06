@@ -35,7 +35,7 @@ export default function Home() {
 
   if (error) return <LoadFailed what="your saved data" error={error} onRetry={reload} />;
   if (!data) return <Screen>{null}</Screen>;
-  if (!data.name) return <Redirect href="/welcome" />;
+  if (!data.onboarded) return <Redirect href="/welcome" />;
 
   const littleJoy = littleLuxuries[(dayOfYear() + ideaOffset) % littleLuxuries.length];
 
@@ -60,8 +60,14 @@ export default function Home() {
             </View>
           </View>
           <Txt variant="display" accessibilityRole="header">
-            {greeting()},{' '}
-            <Txt variant="display" style={styles.name}>{data.name}</Txt>
+            {data.name ? (
+              <>
+                {greeting()},{' '}
+                <Txt variant="display" style={styles.name}>{data.name}</Txt>
+              </>
+            ) : (
+              `${greeting()}.`
+            )}
           </Txt>
           <Txt variant="quote">How’s life feeling today?</Txt>
         </View>
