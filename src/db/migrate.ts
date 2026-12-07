@@ -1,9 +1,9 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-export const DATABASE_VERSION = 4;
+export const DATABASE_VERSION = 5;
 
 // Everything lives in a single on-device SQLite file. Nothing is sent anywhere.
-const SCHEMA_V1 = `
+export const SCHEMA_V1 = `
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY NOT NULL,
   value TEXT
@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS checkins (
 `;
 
 // v2: simple daily tracking (water glasses, hours slept)
-const SCHEMA_V2 = `
+export const SCHEMA_V2 = `
 CREATE TABLE IF NOT EXISTS daily_stats (
   day TEXT PRIMARY KEY NOT NULL,
   water INTEGER NOT NULL DEFAULT 0,
@@ -106,12 +106,21 @@ CREATE TABLE IF NOT EXISTS daily_stats (
 `;
 
 // v3: personal boundary reminders
-const SCHEMA_V3 = `
+export const SCHEMA_V3 = `
 CREATE TABLE IF NOT EXISTS boundaries (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   text TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+`;
+
+// v5: the database itself guarantees one wellbeing check-in per local day.
+// Any duplicates from older versions are folded into the latest one first.
+const SCHEMA_V5 = `
+DELETE FROM checkins
+ WHERE kind = 'wellbeing'
+   AND id NOT IN (SELECT MAX(id) FROM checkins WHERE kind = 'wellbeing' GROUP BY day);
+CREATE UNIQUE INDEX IF NOT EXISTS checkins_one_wellbeing_per_day ON checkins(day) WHERE kind = 'wellbeing';
 `;
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase) {
@@ -137,8 +146,17 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase) {
     }
     if (version === 2) {
       await db.execAsync(SCHEMA_V3);
+      version = 3;
     }
-    // v4 moves sample letters into the library. Existing letters may have been personalized.
+    if (version === 3) {
+      // v4 moved sample letters into the app's library; no schema change, and existing letters
+      // (which may have been personalized) are left as they are.
+      version = 4;
+    }
+    if (version === 4) {
+      await db.execAsync(SCHEMA_V5);
+      version = 5;
+    }
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION}`);
   });
 }

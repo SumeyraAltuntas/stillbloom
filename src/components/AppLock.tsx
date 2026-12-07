@@ -2,9 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
-import { loadAppLock, useAppLockEnabled, verifyOwner } from '@/lib/appLock';
+import { canLock, loadAppLock, requestUnlock, saveAppLock, setShield, useAppLockEnabled, useShield, verifyOwner } from '@/lib/appLock';
 import { setLocked as shareLocked } from '@/lib/launch';
 import { colors, space } from '@/theme';
+import { useKindNote } from './KindNote';
 import { Button, Txt } from './ui';
 import { Wordmark } from './Wordmark';
 
@@ -12,13 +13,14 @@ import { Wordmark } from './Wordmark';
 const LOCK_AFTER_MS = 60 * 1000;
 
 /**
- * When app lock is on: asks for Face ID / passcode on launch and after time away,
- * and hides everything behind a plain cover in the app switcher.
+ * When app lock is on: asks for Face ID / passcode on launch and after time away, and hides
+ * everything behind a plain cover in the app switcher. Renders nothing itself except the cover;
+ * open sheets draw the same cover through <LockShield />.
  */
 export function AppLock() {
   const db = useSQLiteContext();
+  const kindNote = useKindNote();
   const enabled = useAppLockEnabled();
-  const insets = useSafeAreaInsets();
   const [locked, setLockedState] = useState(true); // hide everything until we know the setting
   const [cover, setCover] = useState(false);
   const authenticating = useRef(false);
@@ -34,14 +36,24 @@ export function AppLock() {
     if (authenticating.current) return;
     authenticating.current = true;
     try {
+      if (!(await canLock())) {
+        // The iPhone no longer has a passcode, so it can never verify the owner. Rather than lock
+        // someone out of their own journal, turn the lock off and say why.
+        await saveAppLock(db, false);
+        lock(false);
+        setCover(false);
+        kindNote.show('App lock is off because this iPhone no longer has a passcode.');
+        return;
+      }
       if (await verifyOwner()) {
         lock(false);
         setCover(false);
       }
+      // Cancelled or failed: stay locked, with the Unlock button to try again.
     } finally {
       authenticating.current = false;
     }
-  }, [lock]);
+  }, [db, lock, kindNote]);
 
   useEffect(() => {
     enabledRef.current = enabled;
@@ -85,18 +97,30 @@ export function AppLock() {
     return () => sub.remove();
   }, [lock, unlock]);
 
-  if (enabled === false || (!locked && !cover)) return null;
+  // Share what to show, so open sheets can cover themselves too.
+  useEffect(() => {
+    setShield({ visible: enabled !== false && (locked || cover), locked: locked && enabled === true }, unlock);
+  }, [enabled, locked, cover, unlock]);
 
+  return <LockShield />;
+}
+
+/** The lock cover. Drawn by the app, and inside every sheet (sheets sit in their own window). */
+export function LockShield() {
+  const { visible, locked } = useShield();
+  const insets = useSafeAreaInsets();
+  if (!visible) return null;
   return (
-    <View style={[StyleSheet.absoluteFill, styles.wrap, { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.xl }]} accessibilityViewIsModal>
+    <View
+      style={[StyleSheet.absoluteFill, styles.wrap, { paddingTop: insets.top + space.xxl, paddingBottom: insets.bottom + space.xl }]}
+      accessibilityViewIsModal
+    >
       <View />
       <View style={{ alignItems: 'center', gap: space.md }}>
         <Wordmark size={44} />
-        {locked && enabled && <Txt variant="hand" style={{ textAlign: 'center' }}>Your space is locked, just for you.</Txt>}
+        {locked && <Txt variant="hand" style={{ textAlign: 'center' }}>Your space is locked, just for you.</Txt>}
       </View>
-      <View style={{ alignSelf: 'stretch', paddingHorizontal: space.page }}>
-        {locked && enabled && <Button title="Unlock" onPress={unlock} />}
-      </View>
+      <View style={{ alignSelf: 'stretch', paddingHorizontal: space.page }}>{locked && <Button title="Unlock" onPress={requestUnlock} />}</View>
     </View>
   );
 }

@@ -73,3 +73,11 @@ describe('sanitizePrefs', () => {
     },
   );
 });
+
+test('a sensitive appointment title never reaches a reminder', () => {
+  const prefs = on({ events: { on: true, minutesBefore: 15 } });
+  const event = { kind: 'selfcare', start_at: '2026-12-06T16:00:00Z', title: 'Oncology: chemo session 3' } as { kind: string; start_at: string };
+  const [reminder] = planReminders(prefs, [event], now);
+  expect(JSON.stringify(reminder)).not.toMatch(/Oncology|chemo/i);
+  expect(reminder.body).toBe('Something on your calendar in 15 minutes.');
+});

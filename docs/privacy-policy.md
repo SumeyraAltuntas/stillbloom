@@ -13,7 +13,7 @@ Nothing. Stillbloom has no accounts, no servers, no analytics, no advertising an
 Everything you add (journal entries, letters, moods, rituals, check-ins, caregiving notes, support contacts and settings) is stored only on your iPhone, inside the app.
 
 - **iCloud Backup.** If iCloud Backup is turned on for your iPhone, Apple includes the app's data in your device backup, so it can be restored to a new iPhone. That backup is handled by Apple under Apple's privacy policy, not by us.
-- **Backup files you create.** If you use "Save a backup", the app creates a file and you choose where it goes (for example Files or iCloud Drive). That file contains your entries in readable form, so keep it somewhere only you can open.
+- **Backup files you create.** If you use "Save a backup", the app creates a file and you choose where it goes (for example Files or iCloud Drive). That file contains your entries, check-ins and the contacts you added, in readable form, so keep it somewhere only you can open.
 
 ## Notifications
 
@@ -29,7 +29,7 @@ Support contacts you add are typed in by you and stay in the app on your iPhone.
 
 ## Deleting your information
 
-Settings → Erase everything permanently deletes all of your information from the app. Deleting the app also deletes it. Backup files you saved elsewhere, and your iPhone's iCloud backups, are under your control.
+Settings → Erase everything permanently deletes all of your information from the app, along with its scheduled and delivered reminders and any temporary backup files it created. Deleting the app also deletes it. Backup files you saved elsewhere, and your iPhone's iCloud backups, are under your control.
 
 ## Children
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import { testDb } from '@/test/sqlite';
-import { BackupError, eraseAll, exportAll, parseBackup, restoreAll } from './account';
+import { BACKUP_LIMITS, BackupError, eraseAll, exportAll, parseBackup, restoreAll } from './account';
 import { migrateDbIfNeeded } from './migrate';
 import { saveLetter } from './letters';
 
@@ -78,5 +78,17 @@ describe('backup and restore', () => {
   test('refuses a backup from a newer version of the app', () => {
     const text = JSON.stringify({ format: 'stillbloom-backup', schema: 999, letters: [], settings: [] });
     expect(() => parseBackup(text)).toThrow(/newer version/);
+  });
+});
+
+describe('backup limits', () => {
+  const base = { format: 'stillbloom-backup', schema: 5, settings: [] as unknown[], letters: [] as unknown[] };
+  test('refuses an oversized value', () => {
+    const doc = { ...base, letters: [{ kind: 'journal', body: 'x'.repeat(BACKUP_LIMITS.valueChars + 1) }] };
+    expect(() => parseBackup(JSON.stringify(doc))).toThrow(BackupError);
+  });
+  test('refuses too many rows', () => {
+    const doc = { ...base, moods: Array.from({ length: BACKUP_LIMITS.rowsPerTable + 1 }, () => ({})) };
+    expect(() => parseBackup(JSON.stringify(doc))).toThrow(/larger than/);
   });
 });

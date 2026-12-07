@@ -41,7 +41,7 @@ export async function loadCare(db: SQLiteDatabase): Promise<CareData> {
     upcomingEvents(db, ['caregiving'], 6),
     upcomingEvents(db, ['selfcare'], 6),
     upcomingEvents(db, ['rest'], 6),
-    listLetters(db, { kind: 'care_journal' }),
+    listLetters(db, { kind: 'care_journal', preview: true }),
   ]);
   const wb = await db.getFirstAsync<Checkin>("SELECT * FROM checkins WHERE kind = 'wellbeing' AND day = ? ORDER BY id DESC LIMIT 1", dayKey());
   const review = await db.getFirstAsync<Checkin>("SELECT * FROM checkins WHERE kind = 'weekly_review' ORDER BY id DESC LIMIT 1");
@@ -64,13 +64,18 @@ export async function loadCare(db: SQLiteDatabase): Promise<CareData> {
 
 export async function saveCheckin(db: SQLiteDatabase, kind: 'wellbeing' | 'weekly_review' | 'burnout', data: object) {
   const day = dayKey();
-  // One transaction: today's earlier wellbeing answer is only replaced if the new one is saved.
-  await db.withTransactionAsync(async () => {
-    if (kind === 'wellbeing') {
-      await db.runAsync("DELETE FROM checkins WHERE kind = 'wellbeing' AND day = ?", day);
-    }
-    await db.runAsync('INSERT INTO checkins (day, kind, data) VALUES (?, ?, ?)', day, kind, JSON.stringify(data));
-  });
+  if (kind === 'wellbeing') {
+    // One statement: the database keeps a single wellbeing check-in per day and replaces it in
+    // place, so a failed save always leaves the earlier answer.
+    await db.runAsync(
+      `INSERT INTO checkins (day, kind, data) VALUES (?, 'wellbeing', ?)
+       ON CONFLICT(day) WHERE kind = 'wellbeing' DO UPDATE SET data = excluded.data`,
+      day,
+      JSON.stringify(data),
+    );
+    return;
+  }
+  await db.runAsync('INSERT INTO checkins (day, kind, data) VALUES (?, ?, ?)', day, kind, JSON.stringify(data));
 }
 
 export function reviewDue(last: { day: string } | null) {

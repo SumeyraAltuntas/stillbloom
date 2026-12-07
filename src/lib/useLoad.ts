@@ -1,7 +1,9 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useKindNote } from '@/components/KindNote';
+import { dayKey } from '@/lib/dates';
 
 type Mutation = (db: SQLiteDatabase) => Promise<unknown>;
 
@@ -19,10 +21,12 @@ export function useLoad<T>(loader: (db: SQLiteDatabase) => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(0);
+  const loadedDay = useRef('');
 
   const reload = useCallback(async () => {
     // Only the newest request may update the screen, so a slow older load never overwrites fresh data.
     const request = ++latest.current;
+    loadedDay.current = dayKey();
     try {
       const next = await loaderRef.current(db);
       if (request !== latest.current) return;
@@ -51,6 +55,15 @@ export function useLoad<T>(loader: (db: SQLiteDatabase) => Promise<T>) {
     },
     [db, reload, note],
   );
+
+  // Tab screens stay loaded in the background. If the app comes back on a new day (say, left open
+  // overnight), refresh so nothing still shows yesterday as today.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && loadedDay.current && loadedDay.current !== dayKey()) reload();
+    });
+    return () => sub.remove();
+  }, [reload]);
 
   useFocusEffect(
     useCallback(() => {

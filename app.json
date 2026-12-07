@@ -81,7 +81,8 @@
         {
           "faceIDPermission": "Stillbloom uses Face ID to keep your entries private."
         }
-      ]
+      ],
+      "./plugins/withoutPushEntitlement"
     ],
     "scheme": "stillbloom"
   }

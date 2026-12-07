@@ -7,7 +7,11 @@ import { Paper } from '@/components/scrapbook';
 import { Sprig } from '@/components/icons';
 import { Chips, DeleteConfirm, ErrorText, Field } from '@/components/form';
 import {
+  clearDraft,
   deleteLetter,
+  draftKey,
+  loadDraft,
+  saveDraft,
   getLetter,
   kindLabel,
   letterKinds,
@@ -50,6 +54,8 @@ export default function LetterScreen() {
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [recovered, setRecovered] = useState(false);
+  const key = draftKey(isNew ? 'new' : Number(params.id), blank.kind);
 
   // Unsaved words are precious: ask before leaving them behind.
   const baseline = letter ? toDraft(letter) : blank;
@@ -63,6 +69,7 @@ export default function LetterScreen() {
         style: 'destructive',
         onPress: () => {
           setDiscarding(true); // per the hook's docs: stop preventing, then repeat the blocked action
+          clearDraft(db).catch(() => {});
           repeat();
         },
       },
@@ -70,21 +77,44 @@ export default function LetterScreen() {
   });
 
   useEffect(() => {
-    if (isNew || lib) return;
+    if (lib) return;
     let alive = true;
-    getLetter(db, Number(params.id))
-      .then((l) => {
+    (async () => {
+      try {
+        const l = isNew ? null : await getLetter(db, Number(params.id));
         if (!alive) return;
-        if (!l) return setMissing(true);
-        setLetter(l);
-        setD(toDraft(l));
-        setCustomTopic(!!l.open_when && !openWhenTopics.includes(l.open_when));
-      })
-      .catch(() => alive && setLoadFailed(true));
+        if (!isNew && !l) return setMissing(true);
+        const saved = l ? toDraft(l) : blank;
+        if (l) {
+          setLetter(l);
+          setCustomTopic(!!l.open_when && !openWhenTopics.includes(l.open_when));
+        }
+        // Words that weren't saved last time (the app was closed mid-entry) come back here.
+        const draft = await loadDraft(db, key).catch(() => null);
+        if (!alive) return;
+        if (draft && !sameDraft(draft, saved)) {
+          setD({ ...draft, id: saved.id });
+          setCustomTopic(draft.kind === 'open_when' && !!draft.openWhen && !openWhenTopics.includes(draft.openWhen));
+          setMode('edit');
+          setRecovered(true);
+        } else {
+          setD(saved);
+        }
+      } catch {
+        if (alive) setLoadFailed(true);
+      }
+    })();
     return () => {
       alive = false;
     };
-  }, [db, isNew, lib, params.id]);
+  }, [db, isNew, lib, params.id, key, blank]);
+
+  // Keep unsaved words safe on this iPhone as you type, in case the app is closed before Save.
+  useEffect(() => {
+    if (!dirty) return;
+    const t = setTimeout(() => saveDraft(db, key, d).catch(() => {}), 800);
+    return () => clearTimeout(t);
+  }, [db, key, d, dirty]);
 
   const set = (patch: Partial<LetterDraft>) => {
     setD((cur) => ({ ...cur, ...patch }));
@@ -97,6 +127,7 @@ export default function LetterScreen() {
     setBusy(true);
     try {
       await saveLetter(db, d);
+      await clearDraft(db).catch(() => {});
       allowLeave();
       router.back();
     } catch {
@@ -109,6 +140,7 @@ export default function LetterScreen() {
     if (d.id == null) return;
     try {
       await deleteLetter(db, d.id);
+      await clearDraft(db).catch(() => {});
       allowLeave();
       router.back();
     } catch {
@@ -204,6 +236,11 @@ export default function LetterScreen() {
           autoFocus={isNew}
         />
 
+        {recovered && (
+          <Txt variant="caption" style={{ color: colors.forest }} accessibilityLiveRegion="polite">
+            {isNew ? 'We kept the words you hadn’t saved yet. Save to keep them.' : 'We kept the words you hadn’t saved yet. Save to keep them, or Cancel to let them go.'}
+          </Txt>
+        )}
         {error && <ErrorText>{error}</ErrorText>}
         <Button title="Save" onPress={save} disabled={busy} />
         {!isNew && letter && (
@@ -215,6 +252,8 @@ export default function LetterScreen() {
               setD(toDraft(letter));
               setCustomTopic(!!letter.open_when && !openWhenTopics.includes(letter.open_when));
               setError(null);
+              setRecovered(false);
+              clearDraft(db).catch(() => {});
               setMode('read');
             }}
           />

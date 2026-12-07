@@ -165,6 +165,7 @@ export default function Rituals() {
           <Pressable
             onPress={onPlant}
             accessibilityRole="button"
+            accessibilityLabel={done === total && total > 0 ? `All ${total} rituals done today. Your plant is in full bloom.` : `${done} of ${total} rituals done today. Your plant is growing.`}
             accessibilityHint="Shows the rituals your plant is waiting for"
             style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space.md }, pressed && { opacity: 0.75 }]}
           >

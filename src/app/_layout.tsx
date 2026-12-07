@@ -17,6 +17,7 @@ import { AppLock } from '@/components/AppLock';
 import { KindNoteProvider } from '@/components/KindNote';
 import { LaunchIntro } from '@/components/LaunchIntro';
 import { migrateDbIfNeeded } from '@/db/migrate';
+import { finishPendingCleanup } from '@/lib/cleanup';
 import { rescheduleAll } from '@/lib/reminders';
 import { colors, fonts, usePalette, type Palette } from '@/theme';
 
@@ -37,7 +38,10 @@ Notifications.setNotificationHandler({
 function ReminderSync() {
   const db = useSQLiteContext();
   useEffect(() => {
-    rescheduleAll(db).catch(() => {});
+    // Finish anything an interrupted erase left behind, then schedule reminders.
+    finishPendingCleanup(db)
+      .catch(() => {})
+      .finally(() => rescheduleAll(db).catch(() => {}));
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') rescheduleAll(db).catch(() => {});
     });

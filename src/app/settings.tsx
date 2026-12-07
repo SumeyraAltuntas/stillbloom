@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
+import { AppState, Linking, StyleSheet, TextInput, useColorScheme, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import * as Notifications from 'expo-notifications';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useKindNote } from '@/components/KindNote';
 import { Button, Screen, SectionLabel, Txt } from '@/components/ui';
@@ -11,6 +10,7 @@ import { Chips, ErrorText, Field, Segment, Toggle } from '@/components/form';
 import { clearSetting, getSetting, setSetting } from '@/db/home';
 import { eraseAll } from '@/db/account';
 import { BackupError, restoreBackup, saveBackup } from '@/lib/backup';
+import { cleanUpAfterErase } from '@/lib/cleanup';
 import { canLock, lockMethodName, saveAppLock, useAppLockEnabled, verifyOwner } from '@/lib/appLock';
 import { askPermission, defaultPrefs, loadPrefs, permissionStatus, rescheduleAll, savePrefs, type ReminderPrefs } from '@/lib/reminders';
 import { BRAND } from '@/content/brand';
@@ -46,7 +46,22 @@ export default function Settings() {
       setName((await getSetting(db, 'name')) ?? '');
       setPrefs(await loadPrefs(db));
       setPerm(await permissionStatus());
-    })();
+    })().catch(() => setMessage('Your settings couldn’t be loaded just now. Please try again.'));
+  }, [db]);
+
+  // Coming back from iPhone Settings (where notifications may have been turned on or off):
+  // show the current permission and bring the scheduled reminders in line with it.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      permissionStatus()
+        .then(async (p) => {
+          setPerm(p);
+          setScheduled(await rescheduleAll(db));
+        })
+        .catch(() => {});
+    });
+    return () => sub.remove();
   }, [db]);
 
   async function update(next: ReminderPrefs) {
@@ -124,10 +139,15 @@ export default function Settings() {
       kindNote.show('Erasing didn’t finish, so nothing was deleted. Please try again.');
       return;
     }
-    // Everything is erased. Clear reminders too, both upcoming and already delivered.
-    await Promise.allSettled([rescheduleAll(db), Notifications.dismissAllNotificationsAsync(), saveAppLock(db, false)]);
+    // Everything you wrote is erased. Now clear reminders (upcoming and delivered) and any
+    // temporary backup files. If that doesn't finish, say so; it's retried on the next launch.
+    await saveAppLock(db, false).catch(() => {});
+    const cleared = await cleanUpAfterErase(db);
     router.dismissAll();
     router.replace('/welcome');
+    if (!cleared) {
+      kindNote.show('Everything you wrote is erased. Some reminders couldn’t be cleared yet; that will finish next time you open the app.');
+    }
   }
 
   return (

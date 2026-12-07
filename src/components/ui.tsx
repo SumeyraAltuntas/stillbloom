@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -98,13 +98,29 @@ type ButtonProps = Omit<PressableProps, 'children' | 'style'> & {
   small?: boolean;
 };
 
-export function Button({ title, kind = 'primary', style, small, ...rest }: ButtonProps) {
+export function Button({ title, kind = 'primary', style, small, onPress, ...rest }: ButtonProps) {
+  // While an action is still saving, further taps are ignored, so a quick double-tap can't
+  // save twice. (Any button whose action returns a promise gets this automatically.)
+  const [pending, setPending] = useState(false);
+  const press: PressableProps['onPress'] = (e) => {
+    if (pending) return;
+    const result = onPress?.(e) as unknown;
+    if (result instanceof Promise) {
+      setPending(true);
+      // The action reports its own errors; the button just needs to become tappable again.
+      result.finally(() => setPending(false)).catch(() => {});
+    }
+  };
+  const disabled = !!rest.disabled || pending;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
+      accessibilityState={{ disabled, busy: pending }}
       hitSlop={6}
       {...rest}
+      disabled={disabled}
+      onPress={press}
       style={({ pressed }) => [
         styles.button,
         small && styles.buttonSmall,
@@ -112,7 +128,7 @@ export function Button({ title, kind = 'primary', style, small, ...rest }: Butto
         kind === 'secondary' && { borderWidth: 1, borderColor: colors.forest },
         kind === 'ghost' && { paddingHorizontal: 4 },
         pressed && { opacity: 0.75 },
-        rest.disabled && { opacity: 0.4 },
+        disabled && { opacity: 0.4 },
         style,
       ]}
     >

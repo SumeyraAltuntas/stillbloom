@@ -57,3 +57,33 @@ export async function verifyOwner(reason = `Unlock ${BRAND.name}`) {
   const result = await LocalAuthentication.authenticateAsync({ promptMessage: reason, cancelLabel: 'Cancel', disableDeviceFallback: false });
   return result.success;
 }
+
+// --- What the lock screen shows right now -------------------------------------------------------
+// Shared so the same cover can be drawn in the main window and inside any open sheet, which iOS
+// shows in a separate window above the app.
+
+export type Shield = { visible: boolean; locked: boolean };
+let shield: Shield = { visible: false, locked: false };
+let unlockHandler: () => void = () => {};
+const shieldListeners = new Set<() => void>();
+
+export function setShield(next: Shield, onUnlock: () => void) {
+  unlockHandler = onUnlock;
+  if (next.visible === shield.visible && next.locked === shield.locked) return;
+  shield = next;
+  shieldListeners.forEach((l) => l());
+}
+
+export function useShield() {
+  return useSyncExternalStore(
+    (cb) => {
+      shieldListeners.add(cb);
+      return () => shieldListeners.delete(cb);
+    },
+    () => shield,
+  );
+}
+
+export function requestUnlock() {
+  unlockHandler();
+}

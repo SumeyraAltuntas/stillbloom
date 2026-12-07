@@ -132,3 +132,40 @@ export async function toggleFavorite(db: SQLiteDatabase, id: string) {
   );
   return next;
 }
+
+// --- Unsaved drafts ------------------------------------------------------------------------------
+// If iOS closes the app while someone is mid-entry, their words are kept here (on this iPhone, in
+// the same private database) and offered back next time. One draft at a time is enough.
+
+const DRAFT_KEY = 'letter_draft';
+type StoredDraft = { key: string; draft: LetterDraft };
+
+/** Which entry a draft belongs to: an existing entry, or a new one of a given kind. */
+export function draftKey(id: number | 'new', kind: LetterKind) {
+  return id === 'new' ? `new:${kind}` : `id:${id}`;
+}
+
+export async function saveDraft(db: SQLiteDatabase, key: string, draft: LetterDraft) {
+  await db.runAsync(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    DRAFT_KEY,
+    JSON.stringify({ key, draft } satisfies StoredDraft),
+  );
+}
+
+export async function loadDraft(db: SQLiteDatabase, key: string): Promise<LetterDraft | null> {
+  const row = await db.getFirstAsync<{ value: string | null }>('SELECT value FROM settings WHERE key = ?', DRAFT_KEY);
+  if (!row?.value) return null;
+  try {
+    const stored = JSON.parse(row.value) as StoredDraft;
+    const d = stored?.draft;
+    const valid = d && typeof d.body === 'string' && typeof d.title === 'string' && typeof d.openWhen === 'string' && typeof d.kind === 'string';
+    return stored.key === key && valid ? d : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearDraft(db: SQLiteDatabase) {
+  await db.runAsync('DELETE FROM settings WHERE key = ?', DRAFT_KEY);
+}

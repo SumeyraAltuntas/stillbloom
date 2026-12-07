@@ -15,6 +15,7 @@ import {
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, radius, space, usePalette } from '@/theme';
+import { LockShield } from './AppLock';
 import { Button, Txt } from './ui';
 
 /**
@@ -55,6 +56,8 @@ export function Sheet({
             {children}
           </ScrollView>
         </KeyboardAvoidingView>
+        {/* Sheets sit in their own window above the app, so they draw the lock cover themselves. */}
+        <LockShield />
       </View>
     </Modal>
   );

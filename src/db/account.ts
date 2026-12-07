@@ -49,11 +49,15 @@ export type Backup = {
 
 export class BackupError extends Error {}
 
+/** Limits far above any real journal, so a damaged or unrelated file can't overwhelm the phone. */
+export const BACKUP_LIMITS = { bytes: 50 * 1024 * 1024, rowsPerTable: 200_000, valueChars: 100_000 } as const;
+
 /**
  * Checks that a file is a backup this app can restore, without changing anything.
  * Only known tables, plain values and objects are accepted.
  */
 export function parseBackup(text: string): Backup {
+  if (text.length > BACKUP_LIMITS.bytes) throw new BackupError('This file is too large to be a backup from this app.');
   let raw: unknown;
   try {
     raw = JSON.parse(text);
@@ -73,10 +77,13 @@ export function parseBackup(text: string): Backup {
   for (const t of TABLES) {
     const rows = doc[t] ?? [];
     if (!Array.isArray(rows)) throw new BackupError('This backup looks damaged.');
+    if (rows.length > BACKUP_LIMITS.rowsPerTable) throw new BackupError('This backup is larger than the app can restore.');
     tables[t] = rows.map((r) => {
       if (!r || typeof r !== 'object' || Array.isArray(r)) throw new BackupError('This backup looks damaged.');
       for (const v of Object.values(r)) {
         if (v !== null && typeof v !== 'string' && typeof v !== 'number') throw new BackupError('This backup looks damaged.');
+        if (typeof v === 'string' && v.length > BACKUP_LIMITS.valueChars) throw new BackupError('This backup looks damaged.');
+        if (typeof v === 'number' && !Number.isFinite(v)) throw new BackupError('This backup looks damaged.');
       }
       return r as Row;
     });

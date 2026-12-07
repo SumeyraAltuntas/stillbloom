@@ -4,7 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 import { BRAND } from '@/content/brand';
-import { BackupError, exportAll, parseBackup, restoreAll, type Backup } from '@/db/account';
+import { BACKUP_LIMITS, BackupError, exportAll, parseBackup, restoreAll, type Backup } from '@/db/account';
 import { loadAppLock } from '@/lib/appLock';
 import { rescheduleAll } from '@/lib/reminders';
 
@@ -25,7 +25,7 @@ function confirm(title: string, message: string, action: string, destructive = f
 export async function saveBackup(db: SQLiteDatabase): Promise<boolean> {
   const ok = await confirm(
     'Save a backup?',
-    'The file holds all your private entries. Keep it somewhere only you can open, like your own Files or iCloud Drive.',
+    'The file holds everything in the app as readable text: your journal entries, moods and check-ins, and the names and phone numbers of people you’ve added. Keep it somewhere only you can open, like your own Files or iCloud Drive.',
     'Continue',
   );
   if (!ok) return false;
@@ -61,6 +61,8 @@ export async function restoreBackup(db: SQLiteDatabase): Promise<boolean> {
   const file = new File(picked.assets[0].uri);
   let backup: Backup;
   try {
+    // Check the size before reading, so a huge file is refused without loading it.
+    if ((file.size ?? 0) > BACKUP_LIMITS.bytes) throw new BackupError('This file is too large to be a backup from this app.');
     backup = parseBackup(await file.text());
   } catch (e) {
     throw e instanceof BackupError ? e : new BackupError('We couldn’t open that file.');

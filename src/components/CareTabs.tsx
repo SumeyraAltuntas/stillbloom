@@ -14,8 +14,9 @@ import { colors, fonts, radius, space } from '@/theme';
 // The Caregiving and Support tabs of Care & Balance. They show data and report what the
 // person tapped; the Care screen owns saving and the edit sheets.
 
-/** How many caregiving journal entries to show before "Show all". */
+/** Caregiving journal entries shown at first, and how many more each "Show more" adds. */
 const JOURNAL_PREVIEW = 3;
+const JOURNAL_PAGE = 30;
 
 export function CaregivingTab({
   tasks,
@@ -36,10 +37,10 @@ export function CaregivingTab({
   onAddEvent: () => void;
   onEditEvent: (e: EventFull) => void;
 }) {
-  const [allJournal, setAllJournal] = useState(false);
+  const [shownCount, setShownCount] = useState(JOURNAL_PREVIEW);
   const open = tasks.filter((t) => !t.done);
   const done = tasks.filter((t) => t.done);
-  const shown = allJournal ? journal : journal.slice(0, JOURNAL_PREVIEW);
+  const shown = journal.slice(0, shownCount);
 
   return (
     <>
@@ -109,12 +110,16 @@ export function CaregivingTab({
                   <Txt variant="body" numberOfLines={2}>{j.body}</Txt>
                 </Pressable>
               ))}
-              {journal.length > JOURNAL_PREVIEW && (
+              {journal.length > shownCount ? (
                 <TextLink
-                  label={allJournal ? 'Show fewer' : `Show all ${journal.length} entries`}
-                  onPress={() => setAllJournal((v) => !v)}
+                  label={`Show older entries (${journal.length - shownCount} more)`}
+                  onPress={() => setShownCount((n) => n + JOURNAL_PAGE)}
                   style={{ paddingTop: space.sm, alignSelf: 'flex-start' }}
                 />
+              ) : (
+                journal.length > JOURNAL_PREVIEW && (
+                  <TextLink label="Show fewer" onPress={() => setShownCount(JOURNAL_PREVIEW)} style={{ paddingTop: space.sm, alignSelf: 'flex-start' }} />
+                )
               )}
             </>
           )}
