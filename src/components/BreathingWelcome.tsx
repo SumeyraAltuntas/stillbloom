@@ -33,12 +33,22 @@ function breathPulse(): [number, Haptics.ImpactFeedbackStyle][] {
 }
 
 /** A gentle one-breath welcome shown when the app opens. */
-export function BreathingWelcome({ name, onDone }: { name: string | null; onDone: () => void }) {
+export function BreathingWelcome({
+  name,
+  onDone,
+  mode = 'welcome',
+}: {
+  name: string | null;
+  onDone: () => void;
+  /** 'welcome' when the app opens; 'pause' when the person taps the glow on Home for a breath. */
+  mode?: 'welcome' | 'pause';
+}) {
+  const pause = mode === 'pause';
   const insets = useSafeAreaInsets();
   const [scale] = useState(() => new Animated.Value(0.55));
   // Starts fully opaque: at launch it waits hidden under the opening animation, so the app goes
   // splash → breathing → home without Home flashing in between. It only fades on the way out.
-  const [fade] = useState(() => new Animated.Value(1));
+  const [fade] = useState(() => new Animated.Value(pause ? 0 : 1));
   const [phase, setPhase] = useState<'in' | 'out' | 'ready'>('in');
   const [still, setStill] = useState(false);
   const stopped = useRef(false);
@@ -47,6 +57,8 @@ export function BreathingWelcome({ name, onDone }: { name: string | null; onDone
   useEffect(() => {
     if (!introDone) return;
     let timers: ReturnType<typeof setTimeout>[] = [];
+    // A pause chosen from Home fades in gently; the welcome is already showing under the splash.
+    if (pause) Animated.timing(fade, { toValue: 1, duration: 450, useNativeDriver: true }).start();
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
       if (reduce) {
         setStill(true);
@@ -72,7 +84,7 @@ export function BreathingWelcome({ name, onDone }: { name: string | null; onDone
       ];
     });
     return () => timers.forEach(clearTimeout);
-  }, [fade, scale, introDone]);
+  }, [fade, scale, introDone, pause]);
 
   function finish() {
     stopped.current = true; // no more taps once you move on
@@ -96,7 +108,7 @@ export function BreathingWelcome({ name, onDone }: { name: string | null; onDone
             `${greeting()}.`
           )}
         </Txt>
-        <Txt variant="hand" style={{ textAlign: 'center' }}>Welcome back. This space is all yours.</Txt>
+        <Txt variant="hand" style={{ textAlign: 'center' }}>{pause ? 'A moment, just for you.' : 'Welcome back. This space is all yours.'}</Txt>
       </View>
 
       <View style={{ alignItems: 'center', gap: space.sm }}>
@@ -112,10 +124,10 @@ export function BreathingWelcome({ name, onDone }: { name: string | null; onDone
       </View>
 
       <View style={{ alignItems: 'center', gap: space.md, alignSelf: 'stretch', paddingHorizontal: space.page }}>
-        <Button title="Begin my day" onPress={finish} style={{ alignSelf: 'stretch', opacity: phase === 'ready' ? 1 : 0.55 }} />
+        <Button title={pause ? 'Back to my day' : 'Begin my day'} onPress={finish} style={{ alignSelf: 'stretch', opacity: phase === 'ready' ? 1 : 0.55 }} />
         {phase !== 'ready' && (
           <Pressable onPress={finish} accessibilityRole="button" hitSlop={10}>
-            <Txt variant="link">Skip for now</Txt>
+            <Txt variant="link">{pause ? 'Not now' : 'Skip for now'}</Txt>
           </Pressable>
         )}
       </View>

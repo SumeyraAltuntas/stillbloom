@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { Button, LoadFailed, Screen, TextLink, Txt } from '@/components/ui';
 import { CalendarIcon, SlidersIcon, SparkleIcon, SunPosition } from '@/components/icons';
 import { BreathingWelcome } from '@/components/BreathingWelcome';
+import { GlowHalo } from '@/components/GlowHalo';
 import { MoodPicker } from '@/components/MoodPicker';
 import { useLoad } from '@/lib/useLoad';
 import { littleLuxuries, moodReplies } from '@/content/messages';
@@ -20,6 +21,7 @@ export default function Home() {
   const { data, error, reload, act } = useLoad(loadHome);
   const [ideaOffset, setIdeaOffset] = useState(0);
   const [welcoming, setWelcoming] = useState(() => Date.now() - lastWelcomeAt > AWAY_MS);
+  const [pausing, setPausing] = useState(false);
 
   useEffect(() => {
     let backgroundAt = 0;
@@ -48,6 +50,10 @@ export default function Home() {
     <View style={{ flex: 1 }}>
       <Screen>
         <View style={styles.prompt}>
+          {/* A little sun behind the greeting; tap it for a breath. */}
+          <View style={styles.halo}>
+            <GlowHalo size={180} onPress={() => setPausing(true)} />
+          </View>
           <View style={styles.topRow}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 }}>
               <SunPosition />
@@ -119,6 +125,8 @@ export default function Home() {
         </View>
       </Screen>
 
+      {pausing && <BreathingWelcome name={data.name} mode="pause" onDone={() => setPausing(false)} />}
+
       {welcoming && (
         <BreathingWelcome
           name={data.name}
@@ -147,6 +155,8 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -10 },
   shortcuts: { flexDirection: 'row' },
   prompt: { gap: space.sm },
+  // Partly off the right edge, behind the greeting, like a sun just above the horizon.
+  halo: { position: 'absolute', right: -space.page - 60, top: 4 },
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   reply: { color: colors.forest },
   name: { fontFamily: fonts.serifItalic, color: colors.terracotta },
