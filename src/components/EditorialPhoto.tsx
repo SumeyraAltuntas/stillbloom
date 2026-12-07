@@ -3,24 +3,13 @@ import { Image, StyleSheet, useColorScheme, type ImageStyle, type StyleProp } fr
 /**
  * Each scene has a daytime and an evening (dark mode) version. Both have their edges
  * painted out into their page color, so they sit on the page with no frame.
- * Full-size originals live in assets/editorial/originals/scenes-v4.
+ * Used on the welcome screen. Full-size originals live in assets/editorial/originals/scenes-v4;
+ * the final recolored Rituals, Letters and Care scenes are kept in originals/final-recolored.
  */
 const scenes = {
-  care: {
-    day: require('../../assets/editorial/care.jpg'),
-    night: require('../../assets/editorial/night/care.jpg'),
-  },
-  letters: {
-    day: require('../../assets/editorial/letters.jpg'),
-    night: require('../../assets/editorial/night/letters.jpg'),
-  },
   joy: {
     day: require('../../assets/editorial/joy.jpg'),
     night: require('../../assets/editorial/night/joy.jpg'),
-  },
-  rituals: {
-    day: require('../../assets/editorial/rituals.jpg'),
-    night: require('../../assets/editorial/night/rituals.jpg'),
   },
 };
 

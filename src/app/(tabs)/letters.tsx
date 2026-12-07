@@ -5,7 +5,6 @@ import * as Haptics from 'expo-haptics';
 import Svg, { Path } from 'react-native-svg';
 import { Button, Screen, SectionLabel, TextLink, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
-import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Sprig, StarMark } from '@/components/icons';
 import { useLoad } from '@/lib/useLoad';
 import { useDebounced } from '@/lib/useDebounced';
@@ -70,10 +69,6 @@ export default function Letters() {
         <Txt variant="label">Letters to Self</Txt>
         <Txt variant="display" accessibilityRole="header">Words for you</Txt>
       </View>
-
-      <EditorialPhoto scene="letters" />
-
-      <Txt variant="quote">Letters, affirmations and little notes, ready whenever you need them.</Txt>
 
       {/* Open when */}
       <View style={{ gap: space.sm }}>

@@ -3,7 +3,6 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View, type ColorValue } f
 import * as Haptics from 'expo-haptics';
 import { Button, LoadFailed, Screen, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
-import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Sprig } from '@/components/icons';
 import { useKindNote } from '@/components/KindNote';
 import { JoySheet } from '@/components/JoySheet';
@@ -97,10 +96,6 @@ export default function Joy() {
           <Txt variant="label">The Joy Edit</Txt>
           <Txt variant="display" accessibilityRole="header">Things to look forward to</Txt>
         </View>
-
-        <EditorialPhoto scene="joy" />
-
-        <Txt variant="quote">Little things to look forward to, chosen by you.</Txt>
 
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <Button title="Surprise me" onPress={() => shuffle()} style={{ flex: 1 }} disabled={pool.length === 0} />

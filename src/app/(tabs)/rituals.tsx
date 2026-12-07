@@ -4,7 +4,6 @@ import * as Haptics from 'expo-haptics';
 import { LoadFailed, Screen, TextLink, Txt } from '@/components/ui';
 import { ChevronIcon } from '@/components/icons';
 import { Paper } from '@/components/scrapbook';
-import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Plant } from '@/components/Plant';
 import { useKindNote } from '@/components/KindNote';
 import { RitualRow } from '@/components/rituals';
@@ -155,10 +154,6 @@ export default function Rituals() {
             </Txt>
           </Pressable>
         </View>
-
-        <EditorialPhoto scene="rituals" />
-
-        <Txt variant="quote">Small, everyday ways to look after yourself.</Txt>
 
         {/* Today's balance */}
         <Paper>

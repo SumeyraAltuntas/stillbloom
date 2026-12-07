@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Button, LoadFailed, Screen, SectionLabel, TextLink, Txt } from '@/components/ui';
 import { Paper } from '@/components/scrapbook';
-import { EditorialPhoto } from '@/components/EditorialPhoto';
 import { Segment } from '@/components/form';
 import { EventSheet } from '@/components/EventSheet';
 import { EveryoneFirstSheet } from '@/components/EveryoneFirstSheet';
@@ -105,12 +104,6 @@ export default function Care() {
           <Txt variant="label">Care & Balance</Txt>
           <Txt variant="display" accessibilityRole="header">Caring for you, too</Txt>
         </View>
-
-        <EditorialPhoto scene="care" />
-
-        <Txt variant="quote">
-          The love you give is beautiful. Here, some of it comes back to you.
-        </Txt>
 
         <Segment<Tab>
           options={[
