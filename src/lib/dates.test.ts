@@ -1,8 +1,7 @@
 import { expect, test } from '@jest/globals';
 import { addDays, dayKey, lastNDays } from './dates';
 
-// Run in a time zone with daylight saving, so clock changes are exercised.
-process.env.TZ = 'America/New_York';
+// Tests run in America/New_York (set in src/test/globalSetup.js), so clock changes are exercised.
 
 test('a local day is the calendar date where the person is, not UTC', () => {
   // 11:30pm in New York is already the next day in UTC.

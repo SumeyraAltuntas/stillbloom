@@ -55,6 +55,7 @@
     },
     "testMatch": [
       "<rootDir>/src/**/*.test.ts"
-    ]
+    ],
+    "globalSetup": "<rootDir>/src/test/globalSetup.js"
   }
 }
